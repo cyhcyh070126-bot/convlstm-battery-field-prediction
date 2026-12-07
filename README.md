@@ -14,11 +14,25 @@ models used to predict concentration and von Mises stress image sequences in
 polycrystalline battery materials. Separate conditional ConvLSTM models use
 field histories, grain orientations, and C-rate maps to predict subsequent frames.
 
-[Sample](#what-one-simulation-case-contains) · [Dataset generation](#dataset-and-simulation-workflow) · [Model](#model-architecture) · [Training](#training-strategy) · [5C results](#5c-prediction-results) · [Run the workflow](#quick-start) · [Documentation](#documentation) · [Research homepage](https://cyhcyh070126-bot.github.io/)
+[Workflows](#prediction-workflows) · [Sample](#what-one-simulation-case-contains) · [Dataset generation](#dataset-and-simulation-workflow) · [Model](#model-architecture) · [Training](#training-strategy) · [5C results](#5c-prediction-results) · [Run the workflow](#quick-start) · [Documentation](#documentation) · [Research homepage](https://cyhcyh070126-bot.github.io/)
 
 The release includes two simulation cases and a concentration checkpoint for
 CPU or GPU inference. New simulation cases require MATLAB with COMSOL LiveLink.
 Stress images and training code are included; a pretrained stress model is not.
+
+## Prediction workflows
+
+The animations use field snapshots from two 5C MATLAB–COMSOL simulations to
+illustrate input stacking, one-step prediction, scheduled sampling during
+training, and autoregressive inference.
+
+### Lithium concentration
+
+![Lithium concentration prediction workflow](assets/gifs/convlstm-concentration-workflow.avif)
+
+### von Mises stress
+
+![von Mises stress prediction workflow](assets/gifs/convlstm-stress-workflow.avif)
 
 ## What one simulation case contains
 
