@@ -9,30 +9,55 @@
 
 **Yanghao Chen · Tongji University**
 
-This repository contains the MATLAB–COMSOL simulation workflow and PyTorch
-models used to predict concentration and von Mises stress image sequences in
-polycrystalline battery materials. Separate conditional ConvLSTM models use
-field histories, grain orientations, and C-rate maps to predict subsequent frames.
+**Given five snapshots of a polycrystalline battery particle, what will its
+internal fields look like 100 seconds later?** We use MATLAB and COMSOL
+Multiphysics to simulate the particle, then train separate conditional ConvLSTM
+models in PyTorch to predict lithium concentration and von Mises stress.
+Each model combines its own field history with grain orientation and C-rate.
+
+In the [5C concentration example](#5c-prediction-results), the model starts
+with five frames from **0–400 s** and predicts **500–1400 s** one frame at a
+time. Mean RGB SSIM across the ten predictions is **0.9685** for this case.
+The [frame-by-frame results](assets/results/5c/metrics.csv) show how accuracy
+changes as predictions replace simulation inputs.
 
 [Workflows](#prediction-workflows) · [Sample](#what-one-simulation-case-contains) · [Dataset generation](#dataset-and-simulation-workflow) · [Model](#model-architecture) · [Training](#training-strategy) · [5C results](#5c-prediction-results) · [Run the workflow](#quick-start) · [Documentation](#documentation) · [Research homepage](https://cyhcyh070126-bot.github.io/)
 
-The release includes two simulation cases and a concentration checkpoint for
-CPU or GPU inference. New simulation cases require MATLAB with COMSOL LiveLink.
-Stress images and training code are included; a pretrained stress model is not.
+The release includes two simulation cases and a pretrained concentration model.
+You can [run a CPU preview](#run-a-cpu-preview) with the included data and
+weights. Generating new cases requires COMSOL Multiphysics with LiveLink for MATLAB.
 
 ## Prediction workflows
 
-The animations use field snapshots from two 5C MATLAB–COMSOL simulations to
-illustrate input stacking, one-step prediction, scheduled sampling during
-training, and autoregressive inference.
+Select either animation to pause, change speed, or drag the timeline.
+Both use 5C COMSOL snapshots to illustrate the prediction loop. For actual
+outputs from the released checkpoint, see the [5C concentration rollout](#5c-prediction-results).
 
 ### Lithium concentration
 
-![Lithium concentration prediction workflow](assets/gifs/convlstm-concentration-workflow.avif)
+Each time step combines three RGB images into **nine input channels**.
+The concentration field evolves while the grain orientation and C-rate maps
+stay fixed. Follow the five-frame window through the 3D convolution and
+three ConvLSTM layers to the next concentration image.
+
+[![Five concentration frames with grain orientation and C-rate maps passing through the ConvLSTM network](assets/gifs/convlstm-concentration-workflow.avif)][concentration-player]
+
+[Interactive player][concentration-player] · [Original GIF · 1440 × 810 · 72 MB](https://cyhcyh070126-bot.github.io/images/research/convlstm_concentration_comsol_workflow.gif)
 
 ### von Mises stress
 
-![von Mises stress prediction workflow](assets/gifs/convlstm-stress-workflow.avif)
+The stress model takes five stress images with the same two conditioning
+maps. During training, scheduled sampling selects either a reference frame or
+a prediction for the next window. During inference, each prediction replaces
+the oldest frame. The release includes [stress training code](#train-on-the-dataset)
+and example images. Pretrained weights are available for concentration only.
+
+[![Stress prediction with scheduled sampling during training and a sliding window during autoregressive inference](assets/gifs/convlstm-stress-workflow.avif)][stress-player]
+
+[Interactive player][stress-player] · [Original GIF · 1440 × 810 · 92 MB](https://cyhcyh070126-bot.github.io/images/research/convlstm_stress_workflow_web.gif)
+
+[concentration-player]: https://cyhcyh070126-bot.github.io/research-viewer/?project=convlstm-battery&file=%2Fimages%2Fresearch%2Fconvlstm_concentration_comsol_workflow.gif&from=cv
+[stress-player]: https://cyhcyh070126-bot.github.io/research-viewer/?project=convlstm-battery&file=%2Fimages%2Fresearch%2Fconvlstm_stress_workflow_web.gif&from=cv
 
 ## What one simulation case contains
 
@@ -80,14 +105,17 @@ also includes the additional grain-orientation image shown on the research homep
 
 | Concentration evolution | Von Mises stress evolution |
 | :---: | :---: |
-| ![Dataset concentration evolution from the research homepage](assets/gifs/dataset-concentration.gif) | ![Dataset von Mises stress evolution from the research homepage](assets/gifs/dataset-stress.gif) |
+| [![Simulated lithium concentration over time](assets/gifs/dataset-concentration.gif)][field-player] | [![Simulated von Mises stress over time](assets/gifs/dataset-stress.gif)][stress-field-player] |
 | Simulation-reference concentration images evolving over physical time. The colors represent the exported concentration field. | Simulation-reference von Mises stress images evolving over physical time. Stress uses a different color encoding from concentration. |
 
-These are simulation-reference animations from the
-[research homepage](https://cyhcyh070126-bot.github.io/cv/). Their case IDs and
-physical-time labels are not recorded. Labeled snapshots from case 93203 are
-provided in the [sample guide](docs/simulation-sample.md#3-field-sequences);
-its network predictions appear in [5C prediction results](#5c-prediction-results).
+[field-player]: https://cyhcyh070126-bot.github.io/research-viewer/?project=convlstm-battery&file=%2Fimages%2Fresearch%2Fbattery_concentration.gif&from=cv
+[stress-field-player]: https://cyhcyh070126-bot.github.io/research-viewer/?project=convlstm-battery&file=%2Fimages%2Fresearch%2Fbattery_von_mises.gif&from=cv
+
+Open [concentration][field-player] or [stress][stress-field-player] to
+scrub through the simulation. The source GIFs omit case IDs and
+physical-time labels. For case 93203, compare the [time-stamped simulation
+frames](docs/simulation-sample.md#3-field-sequences) with the
+[concentration predictions](#5c-prediction-results).
 
 <a id="1-dataset-and-the-5c-example"></a>
 
@@ -461,7 +489,7 @@ source_archive/ Exact original source snapshots, for provenance
 research_scripts/ Reviewed original versions, with explicit patch records
 checkpoints/   Included MSE + SSIM pretrained weights
 examples/      Two complete sample cases and source hashes
-assets/        Existing architecture illustrations, 5C inputs, and prediction figures
+assets/        Workflow animations, architecture diagrams, 5C inputs, and prediction results
 docs/          Data format, simulation setup, source provenance, and reproducibility
 tests/         Functional model/data/checkpoint checks
 ```
