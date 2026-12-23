@@ -257,7 +257,7 @@ at 100 s intervals. The stress image shows the von Mises equivalent stress,
 computed from the deviatoric part $\mathbf s$ of the stress tensor.
 
 ```math
-\mathbf s=\boldsymbol\sigma-\frac{\operatorname{tr}(\boldsymbol\sigma)}{3}\mathbf I,
+\mathbf s=\boldsymbol\sigma-\frac{\mathrm{tr}(\boldsymbol\sigma)}{3}\mathbf I,
 \qquad
 \sigma_{\mathrm{vM}}=\sqrt{\frac32\mathbf s:\mathbf s}.
 ```
@@ -405,7 +405,7 @@ current features and previous hidden state along the channel axis. One
 $5\times5$ convolution produces four blocks of 32 channels in this order.
 
 ```math
-(A_i,A_f,A_o,A_g)=\operatorname{Conv}_{5\times5}([X_t,H_{t-1}]).
+(A_i,A_f,A_o,A_g)=\mathrm{Conv}_{5\times5}([X_t,H_{t-1}]).
 ```
 
 The input gate writes the candidate, the forget gate retains part of the
@@ -414,9 +414,9 @@ Here $\odot$ denotes elementwise multiplication.
 
 ```math
 \begin{aligned}
-C_t&=\operatorname{sigmoid}(A_f)\odot C_{t-1}
-+\operatorname{sigmoid}(A_i)\odot\tanh(A_g),\\
-H_t&=\operatorname{sigmoid}(A_o)\odot\tanh(C_t).
+C_t&=\mathrm{sigmoid}(A_f)\odot C_{t-1}
++\mathrm{sigmoid}(A_i)\odot\tanh(A_g),\\
+H_t&=\mathrm{sigmoid}(A_o)\odot\tanh(C_t).
 \end{aligned}
 ```
 
@@ -424,8 +424,8 @@ After the fifth input frame, the [decoder](python/models/predictor.py#L25-L30)
 reads the last hidden state of layer three. For a window ending at frame $k$,
 
 ```math
-\widehat I_{k+1}=\operatorname{sigmoid}\left(
-\operatorname{Conv}_{1\times1}\left(H_5^{(3)}\right)\right).
+\widehat I_{k+1}=\mathrm{sigmoid}\left(
+\mathrm{Conv}_{1\times1}\left(H_5^{(3)}\right)\right).
 ```
 
 <a id="3-training-strategy"></a>
@@ -471,7 +471,7 @@ over those values and compares image structure on the original image grid.
 ```math
 \ell_k=\frac{1}{P}\sum_{p=1}^{P}
 \left(\widehat I_{k,p}-I_{k,p}\right)^2
-+0.05\left[1-\operatorname{SSIM}(\widehat I_k,I_k)\right].
++0.05\left[1-\mathrm{SSIM}(\widehat I_k,I_k)\right].
 ```
 
 SSIM uses a data range of 1 for the normalized images. The
