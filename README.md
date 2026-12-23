@@ -21,7 +21,7 @@ time. Mean RGB SSIM across the ten predictions is **0.9685** for this case.
 The [frame-by-frame results](assets/results/5c/metrics.csv) show how accuracy
 changes as predictions replace simulation inputs.
 
-[Workflows](#prediction-workflows) · [Sample](#what-one-simulation-case-contains) · [Dataset generation](#dataset-and-simulation-workflow) · [Model](#model-architecture) · [Training](#training-strategy) · [5C results](#5c-prediction-results) · [Run the workflow](#quick-start) · [Documentation](#documentation) · [Research homepage](https://cyhcyh070126-bot.github.io/)
+[Workflows](#prediction-workflows) · [Sample](#what-one-simulation-case-contains) · [Dataset generation](#dataset-and-simulation-workflow) · [Governing equations](#lithium-transport-in-each-grain) · [Model](#model-architecture) · [Training](#training-strategy) · [5C results](#5c-prediction-results) · [Run the workflow](#quick-start) · [Documentation](#documentation) · [Research homepage](https://cyhcyh070126-bot.github.io/)
 
 The release includes two simulation cases and a pretrained concentration model.
 You can [run a CPU preview](#run-a-cpu-preview) with the included data and
@@ -141,13 +141,135 @@ and their conditioning maps. The full archive is not bundled. Its case counts ar
 
 ### From particles to grains
 
+The 5C example starts with 60 seed particles. MATLAB samples their radii
+and places the discs in a circle. After relaxation, the particle centers
+define the Voronoi cells used to build the two-dimensional geometry.
+
+| Sampled radii, case 93203 | Initial placement |
+| :---: | :---: |
+| [![Sampled radii against the lognormal density](assets/sample-5c/01_Radius_Distribution.png)](assets/sample-5c/01_Radius_Distribution.png) | [![Seed discs before relaxation in the circular packing region](assets/sample-5c/02_Initial_Placement.png)](assets/sample-5c/02_Initial_Placement.png) |
+
 | Final particle packing, case 93203 | Voronoi grains colored by seed-particle radius |
 | :---: | :---: |
 | ![Final particle packing for the 5C example](assets/sample-5c/03_Final_Placement.png) | ![Voronoi microstructure colored by seed-particle radius for the 5C example](assets/sample-5c/04_Voronoi_Uncolored.png) |
 | Relaxed seed-particle discs inside the circular packing boundary. Disc colors distinguish particles; they do not encode crystal orientation. | Voronoi grain outlines colored by their generating particle's radius. The colorbar spans 1.2–2.6 µm; this is a radius map, not the orientation input above. |
 
 The [construction gallery](docs/simulation-sample.md#1-microstructure-construction)
-also includes the sampled radius distribution and initial particle placement.
+follows this case through image export. Each grain also receives an orientation
+angle. Two adjacent grains can therefore transport lithium at different rates
+along the same direction in the image.
+
+### Lithium transport in each grain
+
+The [COMSOL model](matlab/simulation/build_full_comsol_model.m#L150-L169)
+assigns each grain $g$ its own material axes. Let $Q_g$ map these axes to the
+image plane. The lithium concentration $c$ and molar flux $\mathbf N$ satisfy
+
+```math
+\frac{\partial c}{\partial t}+\nabla\cdot\mathbf N=0,
+\qquad
+\mathbf N=-\mathbf D_g\nabla c,
+\qquad
+\mathbf D_g=Q_g
+\begin{pmatrix}D_{11}&0\\0&D_{33}\end{pmatrix}
+Q_g^{\mathsf T}.
+```
+
+The diffusivity along the first material axis is ten times that along the
+second. Initially the particle has a uniform concentration. On the flux
+boundary, $\mathbf n$ points out of the particle. COMSOL uses an
+[inward flux](https://doc.comsol.com/6.3/doc/com.comsol.help.comsol/comsol_ref_chemicalspeciestransport.28.34.html),
+so the [entry `J0 = -J`](matlab/simulation/build_full_comsol_model.m#L221-L225)
+prescribes lithium leaving the particle.
+
+```math
+c(\mathbf x,0)=0.9c_{\max},\qquad
+-\mathbf n\cdot\mathbf N=-J,\qquad
+J=\frac{V}{S}\frac{0.6c_{\max}C_{\mathrm{rate}}}{3600\mathop{}\mathrm{s}}.
+```
+
+**The 5C case.** The [loading rule](matlab/simulation/build_full_comsol_model.m#L73-L76)
+uses a sphere's volume-to-area ratio even though the simulated section is 2D.
+With the rounded radius $r_p=17.288$ µm from case 93203 and $C_{\mathrm{rate}}=5$,
+
+```math
+\frac{V}{S}=\frac{4\pi r_p^3/3}{4\pi r_p^2}=\frac{r_p}{3},
+\qquad J\approx 2.404\times10^{-4}\mathop{}\mathrm{mol}\mathop{}\mathrm{m}^{-2}\mathop{}\mathrm{s}^{-1}.
+```
+
+### How concentration changes generate stress
+
+The two material directions have swelling coefficients of opposite sign.
+As lithium leaves, a grain tends to contract along one axis and expand along
+the other. Neighboring grains share displacements along their common edges,
+so their different preferred strains generate stress.
+
+The [swelling calculation](matlab/simulation/build_full_comsol_model.m#L192-L209)
+uses $a=\cos\beta_g$ and $b=\sin\beta_g$ for grain angle $\beta_g$.
+The in-plane entries passed to the coupling are
+
+```math
+\boldsymbol\Omega_g=
+\begin{pmatrix}
+\Omega_{11}a^2+\Omega_{33}b^2 & (\Omega_{33}-\Omega_{11})ab\\
+(\Omega_{33}-\Omega_{11})ab & \Omega_{11}b^2+\Omega_{33}a^2
+\end{pmatrix},
+\qquad
+\boldsymbol\beta_{h,g}=\frac{\boldsymbol\Omega_g}{M_m}.
+```
+
+COMSOL's [swelling coupling](https://doc.comsol.com/5.3a/doc/com.comsol.help.sme/StructuralMechanicsModuleUsersGuide.pdf#page=905)
+converts concentration into a strain. The strain-free reference $c_{\mathrm{ref}}$
+is a separate model setting. The script specifies the initial concentration
+and leaves that reference at the COMSOL default.
+
+```math
+\boldsymbol\varepsilon_g^{\mathrm{sw}}
+=M_m\boldsymbol\beta_{h,g}(c-c_{\mathrm{ref}})
+=\boldsymbol\Omega_g(c-c_{\mathrm{ref}}).
+```
+
+For displacement $\mathbf u$, the [anisotropic elastic law](matlab/simulation/build_full_comsol_model.m#L172-L190)
+acts on the strain remaining after swelling. The model uses rigid motion
+suppression to remove free translation and rotation.
+
+```math
+\boldsymbol\varepsilon=\frac{\nabla\mathbf u+(\nabla\mathbf u)^{\mathsf T}}{2},
+\qquad
+\boldsymbol\sigma=\mathbb C_g:
+\left(\boldsymbol\varepsilon-\boldsymbol\varepsilon_g^{\mathrm{sw}}\right).
+```
+
+| Quantity | Model value | Role |
+| :--- | :--- | :--- |
+| $c_{\max}$ | 50,060 mol/m³ | Sets the initial concentration and applied flux |
+| $D_{11},D_{33}$ | $7\times10^{-15}$, $7\times10^{-16}$ m²/s | Principal diffusivities |
+| $\Omega_{11},\Omega_{33}$ | $7.3098\times10^{-7}$, $-1.1049\times10^{-6}$ m³/mol | Directional swelling per concentration change |
+| $M_m$ | 0.09728 kg/mol | Converts the swelling input to the mass convention |
+| $C_{11},C_{22},C_{12}=C_{21},C_{44}$ | 259, 194, 75, 76 GPa | Nonzero entries of the supplied `DVo` array |
+| $\rho$ | 4.87 g/cm³ | Material density |
+
+### From physical fields to RGB frames
+
+The [time-dependent study](matlab/simulation/run_single_simulation.m#L37-L45)
+sets the rate for each case and requests 25 output times from 0 to 2,400 s
+at 100 s intervals. The stress image shows the von Mises equivalent stress,
+computed from the deviatoric part $\mathbf s$ of the stress tensor.
+
+```math
+\mathbf s=\boldsymbol\sigma-\frac{\operatorname{tr}(\boldsymbol\sigma)}{3}\mathbf I,
+\qquad
+\sigma_{\mathrm{vM}}=\sqrt{\frac32\mathbf s:\mathbf s}.
+```
+
+| [Exported field](matlab/export/export_simulation_images.m#L143-L167) | COMSOL expression | Upper color limit | Prediction target |
+| :--- | :--- | ---: | :--- |
+| Lithium concentration | `c` | 45,000 mol/m³ | Next concentration image |
+| von Mises stress | `solid.mises` | 500 MPa | Next equivalent stress image |
+
+Each network sees the rendered colors of one field. This distinction matters
+when reading the [5C results](#5c-prediction-results). A pixel error measures
+a difference in RGB values and has no units of concentration or stress.
 
 ### Generate new MATLAB–COMSOL cases
 
@@ -278,6 +400,34 @@ Within each ConvLSTM cell, convolutional gates update the hidden state $H_t$
 and cell state $C_t$ from the input features $X_t$. The diagram depicts one
 cell; the model stacks three layers.
 
+The [cell implementation](python/models/convlstm.py#L21-L32) concatenates the
+current features and previous hidden state along the channel axis. One
+$5\times5$ convolution produces four blocks of 32 channels in this order.
+
+```math
+(A_i,A_f,A_o,A_g)=\operatorname{Conv}_{5\times5}([X_t,H_{t-1}]).
+```
+
+The input gate writes the candidate, the forget gate retains part of the
+previous cell state, and the output gate controls what the next layer sees.
+Here $\odot$ denotes elementwise multiplication.
+
+```math
+\begin{aligned}
+C_t&=\operatorname{sigmoid}(A_f)\odot C_{t-1}
++\operatorname{sigmoid}(A_i)\odot\tanh(A_g),\\
+H_t&=\operatorname{sigmoid}(A_o)\odot\tanh(C_t).
+\end{aligned}
+```
+
+After the fifth input frame, the [decoder](python/models/predictor.py#L25-L30)
+reads the last hidden state of layer three. For a window ending at frame $k$,
+
+```math
+\widehat I_{k+1}=\operatorname{sigmoid}\left(
+\operatorname{Conv}_{1\times1}\left(H_5^{(3)}\right)\right).
+```
+
 <a id="3-training-strategy"></a>
 
 ## Training strategy
@@ -314,15 +464,30 @@ fine-tuning cannot be recovered from the file.
 
 ### MSE + SSIM objective
 
-Both stages use the same supervised objective:
+For one predicted time, flatten the batch of RGB frames into $P=3BHW$
+values. The [frame loss](python/train/losses.py) averages squared differences
+over those values and compares image structure on the original image grid.
 
 ```math
-\mathcal{L}=\mathrm{MSE}(\hat{I},I)+0.05\left[1-\mathrm{SSIM}(\hat{I},I)\right]
+\ell_k=\frac{1}{P}\sum_{p=1}^{P}
+\left(\widehat I_{k,p}-I_{k,p}\right)^2
++0.05\left[1-\operatorname{SSIM}(\widehat I_k,I_k)\right].
 ```
 
-MSE measures pixelwise differences, while SSIM compares image structure.
-Both terms are computed on normalized RGB images. Multi-step fine-tuning
-averages this objective over the predicted future frames.
+SSIM uses a data range of 1 for the normalized images. The
+[training loop](python/train/engine.py#L87-L100) averages the frame losses
+over $K=1$ step during initial training and $K=10$ during fine-tuning.
+At optimizer update $s$, the default fine-tuning schedule selects the
+simulation frame for feedback with probability $\epsilon_s$.
+
+```math
+\mathcal L=\frac{1}{K}\sum_{k=1}^{K}\ell_k,
+\qquad \epsilon_s=\max(0,1-10^{-5}s).
+```
+
+When the prediction enters the next window, gradients can pass through
+it to earlier steps. During validation the model feeds back its own
+predictions at every step.
 
 <a id="5-pretrained-weights-and-5c-prediction-results"></a>
 
