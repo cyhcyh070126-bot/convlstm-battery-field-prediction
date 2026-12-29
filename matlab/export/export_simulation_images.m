@@ -14,7 +14,7 @@
 % ---------------------------------------------------------------------------------------
 
 % --- a. 【【 V18 修正：创建动态文件夹 】】】 ---
- base_output_folder = fullfile(workflow_output_root, 'export_images');
+base_output_folder = fullfile(workflow_output_root, 'export_images');
 
 random_id = randi(99999); % 生成一个 1 到 99999 之间的随机整数
 
@@ -31,22 +31,21 @@ end
 folder_voronoi_figs = fullfile(base_output_folder, run_folder_name, '3_Voronoi_Geometry');
 folder_c = fullfile(base_output_folder, run_folder_name, '1_Concentration');
 folder_stress = fullfile(base_output_folder, run_folder_name, '2_Stress');
-folder_c_rate = fullfile(base_output_folder, run_folder_name, 'C-rate'); % <-- 【【【【 新增 (来自 image_3d0100.png) 】】】】
+folder_c_rate = fullfile(base_output_folder, run_folder_name, 'C-rate');
 
-if ~exist(folder_voronoi_figs, 'dir')
-       mkdir(folder_voronoi_figs);
-    end
-    if ~exist(folder_c, 'dir')
-       mkdir(folder_c);
-    end
-    if ~exist(folder_stress, 'dir')
-       mkdir(folder_stress);
-    end
-    if ~exist(folder_c_rate, 'dir') % <-- 【【【【 新增 】】】】
-   mkdir(folder_c_rate);      % <-- 【【【【 新增 】】】】
-    end
-    fprintf('... 图像将分类保存到: %s\n', fullfile(base_output_folder, run_folder_name));
-    % --- V18/V19 修正结束 ---
+if ~isfolder(folder_voronoi_figs)
+    mkdir(folder_voronoi_figs);
+end
+if ~isfolder(folder_c)
+    mkdir(folder_c);
+end
+if ~isfolder(folder_stress)
+    mkdir(folder_stress);
+end
+if ~isfolder(folder_c_rate)
+    mkdir(folder_c_rate);
+end
+fprintf('... 图像将分类保存到: %s\n', fullfile(base_output_folder, run_folder_name));
 
 try
     disp('... C-rate 纯色图 ...');
@@ -113,24 +112,17 @@ end
 % --- 【【【【 新增模块 V3 结束 】】】】 ---
 
 fprintf('------------------------------------------------\n');
-    % --- 【【【 V19 新增：移动 main_D21origin.m 生成的 PNGs 】】】 ---
-    disp('... 正在移动 "泰森多边形" 相关的PNG 图像 ...');
-    voronoi_temp_files = dir(fullfile(MAIN_D21ORIGIN_TEMP_FIG_FOLDER, '*.png'));
-
-if ~isempty(voronoi_temp_files)
-        for k = 1:length(voronoi_temp_files)
-            source_file = fullfile(MAIN_D21ORIGIN_TEMP_FIG_FOLDER, voronoi_temp_files(k).name);
-            destination_file = fullfile(folder_voronoi_figs, voronoi_temp_files(k).name);
-            movefile(source_file, destination_file, 'f'); % 移动文件 (f = 强制)
-            fprintf('...... 已移动: %s\n', voronoi_temp_files(k).name);
-        end
-        % 可选：不删除临时文件夹，以便调试
-        % rmdir(MAIN_D21ORIGIN_TEMP_FIG_FOLDER);
-        % disp('... 临时泰森多边形文件夹已清理。');
-    else
-        disp('... 未找到 "泰森多边形" 相关的临时 PNG 图像。');
+orientation_name = '05_Voronoi_Theta_Colored.png';
+orientation_source = fullfile(MAIN_D21ORIGIN_TEMP_FIG_FOLDER, orientation_name);
+orientation_rgb = imread(orientation_source);
+voronoi_temp_files = dir(fullfile(MAIN_D21ORIGIN_TEMP_FIG_FOLDER, '*.png'));
+for file_idx = 1:numel(voronoi_temp_files)
+    file_name = voronoi_temp_files(file_idx).name;
+    if ~strcmp(file_name, orientation_name)
+        movefile(fullfile(MAIN_D21ORIGIN_TEMP_FIG_FOLDER, file_name), ...
+            fullfile(folder_voronoi_figs, file_name));
     end
-    % --- V19 新增结束 ---
+end
 
 % ---------------------------------------------------------------------------------------
 % ---------------------------------------------------------------------------------------
@@ -148,7 +140,7 @@ if ~isempty(voronoi_temp_files)
 % --- 【【【【 V13 修正 (来自 COMSOL_Log_V12.m) 】】】】 ---
     surf_c.set('rangecoloractive', true); % <-- 你找到的! (☑ 手动控制)
     surf_c.set('rangecolormax', '4.5E4');  % <-- 你找到的! (最大值)
-    % surf_c.set('rangecolormin', '0');    % (可选, 0 是默认值)
+    surf_c.set('rangecolormin', '0');
     % --- 修正结束 ---
 
 % 绘图组 2: von Mises 应力 (solid.mises)
@@ -164,7 +156,7 @@ surf_stress.set('colortable', 'Prism'); % 彩色图
 % --- 【【【【 V13 修正 (来自 COMSOL_Log_V12.m) 】】】】 ---
     surf_stress.set('rangecoloractive', true); % <-- 你找到的! (☑ 手动控制)
     surf_stress.set('rangecolormax', '5E8');    % <-- 你找到的! (最大值)
-    % surf_stress.set('rangecolormin', '0');  % (可选, 0 是默认值)
+    surf_stress.set('rangecolormin', '0');
     % --- 修正结束 ---
 
 % ---------------------------------------------------------------------------------------
@@ -203,6 +195,10 @@ img_export.set('size', 'manualweb'); % <-- 1. (设置预设为 "手动")
         filename_c = fullfile(folder_c, sprintf('concentration_t%05.0f.png', current_time));
         img_export.set('filename', filename_c);
         img_export.run();
+        if i == 1
+            registered = match_particle_extent(orientation_rgb, imread(filename_c));
+            imwrite(registered, fullfile(folder_voronoi_figs, orientation_name));
+        end
 
         % --- 导出应力 ---
         pg_stress.set('solnum', sol_index);
@@ -245,3 +241,19 @@ fprintf('... 本次运行标准差 (sigma) 为: %g\n', sigma);
 % --- 【【【【 修改结束 】】】】 ---
 
 fprintf('-----------------------------------------------------------\n');
+
+function output = match_particle_extent(source, reference)
+    [sy, sx] = find(any(source < 242, 3));
+    [ry, rx] = find(any(reference < 242, 3));
+    assert(~isempty(sx) && ~isempty(rx), 'BatteryWorkflow:EmptyParticle', ...
+        'Cannot determine the particle extent.');
+    ys = min(ry):max(ry);
+    xs = min(rx):max(rx);
+    crop = source(min(sy):max(sy), min(sx):max(sx), :);
+    output = repmat(uint8(255), size(reference));
+    output(ys, xs, :) = imresize(crop, [numel(ys), numel(xs)], 'nearest');
+    mask = imfill(any(reference < 242, 3), 'holes');
+    fitted = imfill(any(output < 242, 3), 'holes');
+    assert(nnz(mask & fitted) >= 0.98 * nnz(mask | fitted), ...
+        'BatteryWorkflow:ExtentMismatch', 'Orientation and field footprints do not match.');
+end

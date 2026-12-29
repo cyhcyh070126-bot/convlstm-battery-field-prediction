@@ -119,11 +119,13 @@ def main():
     model.eval()
     with torch.no_grad():
         predictions = rollout(model, inputs.unsqueeze(0).to(device), args.predict_length)[0]
+        if not torch.isfinite(predictions).all():
+            raise FloatingPointError("Nonfinite rollout prediction.")
         targets = targets.to(device)
         rows = [{"prediction_step": index + 1,
                  "mse_rgb": torch.mean((p - t) ** 2).item(),
                  "ssim_rgb": ssim(p.unsqueeze(0), t.unsqueeze(0), data_range=1.0, size_average=True).item()}
-                for index, (p, t) in enumerate(zip(predictions, targets))]
+                for index, (p, t) in enumerate(zip(predictions, targets, strict=True))]
     args.output_dir.mkdir(parents=True, exist_ok=True)
     with (args.output_dir / "metrics.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]))
@@ -140,7 +142,9 @@ def main():
                   input_length=input_length, start_index=args.start_index, image_size=image_size,
                   predict_length=args.predict_length, metrics_domain="RGB images normalized to [0,1]",
                   checkpoint_contains_training_metadata=bool(metadata),
-                  checkpoint_from_batch_limited_smoke_run=bool(config.get("max_batches")),
+                  checkpoint_from_batch_limited_smoke_run=(
+                      bool(config["max_batches"]) if "max_batches" in config else None
+                  ),
                   mean_mse_rgb=float(np.mean([r["mse_rgb"] for r in rows])),
                   mean_ssim_rgb=float(np.mean([r["ssim_rgb"] for r in rows])))
     (args.output_dir / "evaluation.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

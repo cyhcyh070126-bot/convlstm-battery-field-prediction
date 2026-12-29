@@ -10,9 +10,9 @@ F = ki .* max(1.0 - Distij ./ RiRj, 0);
 % --- 1. 快速筛选出实际发生接触(力不为零)的粒子对 ---
 itouch = F ~= 0;
 if ~any(itouch) % 如果没有任何粒子接触，直接返回空值，效率最高
-    PiPj_f = [];
-    F = [];
-    Fij = [];
+    PiPj_f = zeros(0, 2);
+    F = zeros(0, 1);
+    Fij = zeros(0, ndm);
     return;
 end
 

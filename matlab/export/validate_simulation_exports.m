@@ -24,8 +24,10 @@ for field_index = 1:numel(field_folders)
         numel(time_values), field_dir, numel(frames));
 end
 
-check_rgb_image(fullfile(case_dir, '3_Voronoi_Geometry', ...
-    '05_Voronoi_Theta_Colored.png'));
+orientation_dir = fullfile(case_dir, '3_Voronoi_Geometry');
+check_rgb_image(fullfile(orientation_dir, '05_Voronoi_Theta_Colored.png'));
+assert(numel(dir(fullfile(orientation_dir, '05_*.png'))) == 1, ...
+    'BatteryWorkflow:AmbiguousOrientation', 'Expected exactly one orientation in %s.', orientation_dir);
 crate_dir = fullfile(case_dir, 'C-rate');
 check_rgb_image(fullfile(crate_dir, sprintf('%gC.png', c_rate)));
 crate_images = dir(fullfile(crate_dir, '*.png'));

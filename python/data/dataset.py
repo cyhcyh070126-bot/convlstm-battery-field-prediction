@@ -49,6 +49,11 @@ def read_case(folder, field="concentration", minimum_frames=1):
     frames = sorted((folder / FIELD_DIRECTORIES[field]).glob("*.png"), key=natural_key)
     if len(frames) < minimum_frames:
         raise ValueError(f"{folder.name}: need {minimum_frames} {field} frames, found {len(frames)}.")
+    prefix = "concentration_t" if field == "concentration" else "stress_mises_t"
+    if any(p.stem.startswith(prefix) for p in frames):
+        for index, path in enumerate(frames):
+            if path.stem != f"{prefix}{index * 100:05d}":
+                raise ValueError(f"{folder.name}: unexpected frame at {index * 100} s: {path.name}")
     orientation = sorted((folder / "3_Voronoi_Geometry").glob("05_*.png"))
     c_rate = sorted((folder / "C-rate").glob("*.png"))
     if len(orientation) != 1 or len(c_rate) != 1:

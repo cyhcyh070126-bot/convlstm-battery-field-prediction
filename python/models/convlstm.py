@@ -39,8 +39,10 @@ class ConvLSTM(nn.Module):
             hidden_dim = [hidden_dim] * num_layers
         if isinstance(kernel_size, tuple):
             kernel_size = [kernel_size] * num_layers
-        if len(hidden_dim) != num_layers or len(kernel_size) != num_layers:
+        if num_layers < 1 or len(hidden_dim) != num_layers or len(kernel_size) != num_layers:
             raise ValueError("Provide one hidden dimension and kernel per layer.")
+        if any(len(size) != 2 or any(k < 1 or k % 2 == 0 for k in size) for size in kernel_size):
+            raise ValueError("Recurrent kernels must have two positive odd dimensions.")
         self.batch_first = batch_first
         self.return_all_layers = return_all_layers
         self.cell_list = nn.ModuleList([
@@ -53,11 +55,13 @@ class ConvLSTM(nn.Module):
         if not self.batch_first:
             input_tensor = input_tensor.permute(1, 0, 2, 3, 4)
         batch, _, _, height, width = input_tensor.shape
+        if input_tensor.size(1) == 0:
+            raise ValueError("At least one input frame is required.")
         if hidden_state is None:
             hidden_state = [cell.init_hidden(batch, (height, width)) for cell in self.cell_list]
         layer_outputs, last_states = [], []
         current = input_tensor
-        for cell, (h, c) in zip(self.cell_list, hidden_state):
+        for cell, (h, c) in zip(self.cell_list, hidden_state, strict=True):
             output = []
             for frame in current.unbind(dim=1):
                 h, c = cell(frame, (h, c))
@@ -66,5 +70,5 @@ class ConvLSTM(nn.Module):
             layer_outputs.append(current)
             last_states.append([h, c])
         if not self.return_all_layers:
-            layer_outputs, last_states = layer_outputs[-1:], last_states[-1:]
+            layer_outputs = layer_outputs[-1:]
         return layer_outputs, last_states

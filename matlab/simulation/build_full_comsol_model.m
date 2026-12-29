@@ -98,22 +98,19 @@ try
 
     % --- 3. 【第 1 轮循环】（只构建几何）（来自你的脚本） ---
     fprintf('正在为 %d 个晶粒构建几何...\n', N_finite);
-    polygon_tags = {};
-    domain_indices = [];
+    polygon_tags = cell(1, N_finite);
+    domain_indices = 1:N_finite;
 
     for i = 1:N_finite
         vertices = polygons{i};
-        if size(vertices, 1) < 3
-            fprintf('警告：第 %d 个多边形顶点数过少，已跳过。\n', i);
-            fprintf('------------------------------------------------\n');
-            continue;
-        end
+        assert(size(vertices, 1) >= 3 && all(isfinite(vertices(:))), ...
+            'BatteryWorkflow:InvalidPolygon', 'Invalid polygon for grain %d.', i);
 
         poly_tag = ['p' num2str(i)];
-        polygon_tags{end+1} = poly_tag;
-        domain_indices(end+1) = i;
+        polygon_tags{i} = poly_tag;
 
         model.component('comp1').geom('geom1').feature.create(poly_tag, 'Polygon');
+        model.component('comp1').geom('geom1').feature(poly_tag).set('selresult', 'on');
         model.component('comp1').geom('geom1').feature(poly_tag).set('x', vertices(:,1)');
         model.component('comp1').geom('geom1').feature(poly_tag).set('y', vertices(:,2)');
     end
@@ -143,7 +140,7 @@ try
     Omega11_val = 7.3098e-7;
     Omega33_val = -1.1049e-6;
     Mm_val = 0.09728;
-    domain_counter = 1;
+    assigned = false(1, model.component('comp1').geom('geom1').getNDomains());
 
     for i = domain_indices
 
@@ -151,15 +148,16 @@ try
         beta_angle = Ps_finite(i, 4);
 
         % --- b. 创建选区 ---
-        sel_tag = ['sel' num2str(i+1)];
-        model.component('comp1').selection.create(sel_tag, 'Explicit');
-        model.component('comp1').selection(sel_tag).label(['Grain ' num2str(i)]);
-        model.component('comp1').selection(sel_tag).set(domain_counter);
+        sel_tag = ['geom1_' polygon_tags{i} '_dom'];
+        domain_id = double(model.component('comp1').selection(sel_tag).entities(2));
+        assert(isscalar(domain_id) && ~assigned(domain_id), ...
+            'BatteryWorkflow:GrainDomain', 'Ambiguous domain for grain %d.', i);
+        assigned(domain_id) = true;
 
         % --- c. 设置旋转坐标系 ---
         sys_tag = ['sys' num2str(i+1)];
         model.component('comp1').coordSystem.create(sys_tag, 'Rotated');
-        model.component('comp1').coordSystem(sys_tag).set('inPlaneAngle', string(beta_angle));
+        model.component('comp1').coordSystem(sys_tag).set('inPlaneAngle', sprintf('%.17g[rad]', beta_angle));
 
         % --- d. 分配扩散物质传输（tds） ---
         tds_tag = ['cdm' num2str(i+1)];
@@ -176,14 +174,13 @@ try
         model.component('comp1').physics('solid').feature(solid_tag).set('AnisotropicOption', 'AnisotropicVo');
         model.component('comp1').physics('solid').feature(solid_tag).set('DVo_mat', 'userdef');
 
-        % --- 使用你脚本中的原始 6x6 矩阵 ---
         model.component('comp1').physics('solid').feature(solid_tag).set('DVo', ...
         {'C11'; 'C12'; '0'; '0'; '0'; '0';
         'C12'; 'C22'; '0'; '0'; '0'; '0';
         '0';  '0';  '0';  '0';  '0';  '0';
-        '0';  '0';  '0';  'C44';  '0'; '0';
         '0';  '0';  '0';  '0';  '0';  '0';
-        '0';  '0';  '0';  '0';  '0';  '0'});
+        '0';  '0';  '0';  '0';  '0';  '0';
+        '0';  '0';  '0';  '0';  '0';  'C44'});
 
         model.component('comp1').physics('solid').feature(solid_tag).set('rho_mat', 'userdef');
         model.component('comp1').physics('solid').feature(solid_tag).set('rho', 'rh0');
@@ -208,8 +205,8 @@ try
         model.component('comp1').multiphysics(hs_tag).set('beta_h_mat', 'userdef');
         model.component('comp1').multiphysics(hs_tag).set('beta_h', beta_tensor);
 
-        domain_counter = domain_counter + 1;
     end
+    assert(all(assigned), 'BatteryWorkflow:MissingGrain', 'Unassigned geometry domain.');
 
     fprintf('%d 个晶粒的物理场分配完毕。\n', length(domain_indices));
 

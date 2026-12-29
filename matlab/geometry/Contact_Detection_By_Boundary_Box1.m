@@ -11,7 +11,7 @@ function [PiPj_1] = Contact_Detection_By_Boundary_Box1(Ps, ~, ~)
 
 % --- 0. 准备数据 ---
 if isempty(Ps) || size(Ps, 1) < 2
-    PiPj_1 = [];
+    PiPj_1 = zeros(0, 2);
     return;
 end
 ndm = size(Ps, 2) - 1;
@@ -47,7 +47,7 @@ PiPj_suspicious = PiPj_potential(suspicious_indices, :);
 
 % 如果经过筛选后没有任何嫌疑对，直接返回空集
 if isempty(PiPj_suspicious)
-    PiPj_1 = [];
+    PiPj_1 = zeros(0, 2);
     return;
 end
 

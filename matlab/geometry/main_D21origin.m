@@ -72,7 +72,7 @@ if command==1
         pdf_val = (k_opt / lambda) * (bin_center / lambda).^(k_opt - 1) .* exp(-(bin_center / lambda).^k_opt);
         num=round(N*(x_bins(i+1)-x_bins(i))*pdf_val);
         if num == 0, continue; end
-        random_element = randsample(Rs_qu, num, true);
+        random_element = Rs_qu(randsample(numel(Rs_qu), num, true));
         Rs=[Rs; random_element];
     end
 
@@ -132,7 +132,7 @@ distribution_name='distribution_lognormal';
           pdf_val = (1./(bin_center*sigma_log*sqrt(2*pi))) .* exp(-(log(bin_center) - mu_log).^2 / (2*sigma_log^2));
           num=round(N*(x_bins(i+1)-x_bins(i))*pdf_val);
           if num > 0
-             random_element = randsample(Rs_qu, num, true);
+             random_element = Rs_qu(randsample(numel(Rs_qu), num, true));
              Rs=[Rs; random_element];
           end
      end
@@ -191,7 +191,7 @@ elseif command==3
        pdf_val = normpdf(bin_center, mu, sigma);
        num=round(N*(x_bins(i+1)-x_bins(i))*pdf_val);
        if num > 0
-           random_element = randsample(Rs_qu, num, true);
+           random_element = Rs_qu(randsample(numel(Rs_qu), num, true));
            Rs=[Rs; random_element];
        end
     end
@@ -314,14 +314,15 @@ close(gcf); % <-- 新增：保存后关闭，释放内存
 
 %% --- 5. RUN QUASI-PHYSICAL PACKING ALGORITHM (已添加迭代监控) ---
 disp('开始粒子堆积迭代 ');
-k=1;Ps_save{k,1}=Ps;tempN=0;L_change=[];Overlapi_change=[]; % Save history values   i=1
-fetmp = [];imove = 0;FP=ones(N,1);F_tot=ones(N,1);ki=0;F_sum2=1;SerialNum=(1:N)';Di=1000*max(Rs);
+k = 1;
+Overlapi_change = zeros(Tk, 1);
 packing_converged = false;
 while 1
     Ps_Virc=Circle_Boundary(R0+1,ndm);
     N_Vir=size(Ps_Virc,1);
     Ps=[Ps;Ps_Virc];
-    [PiPj_1]=Contact_Detection_By_Boundary_Box1(Ps,ndm,N+N_Vir);
+    PiPj_1 = Contact_Detection_By_Boundary_Box1(Ps,ndm,N+N_Vir);
+    PiPj_1 = PiPj_1(PiPj_1(:,1) <= N, :);
     RiRj_1 = Ps(PiPj_1(:,1),ndm+1) + Ps(PiPj_1(:,2),ndm+1);
 
 %-----------------------------------------
@@ -329,21 +330,17 @@ while 1
     Distij = sqrt(sum(Diffij.*Diffij,2));
     [PiPj_f,F,Fij]=calculate_force(PiPj_1,Diffij,Distij,RiRj_1,ndm);
 
-    PiPj_tot =PiPj_f;
-    F_tot = F;
-    Fij_tot =Fij;
-
-%-----------------------------------------
-    FP=full(sparse(PiPj_tot(:,[ones(1,ndm),ones(1,ndm)*2]),ones(size(F_tot,1),1)*[1:ndm,1:ndm],[Fij_tot,-Fij_tot],N+N_Vir,ndm));
-    num_PiPj=size(PiPj_f(PiPj_f(:,1)<=N,:),1);
-    PiPj_tot (num_PiPj+1:end,:)=0;
-    F_tot (num_PiPj+1:end,:)=0;
-    Fij_tot(num_PiPj+1:end,:)=0;
-    FP(N+1:N+N_Vir,:)=0;
-
-%----------------------------------------------------------------------
-    Overlapi = mean(F_tot);
-    Overlapi_change = [Overlapi_change;Overlapi];
+    if isempty(F)
+        FP = zeros(N + N_Vir, ndm);
+        Overlapi = 0;
+    else
+        rows = repelem(PiPj_f, 1, ndm);
+        cols = repmat([1:ndm, 1:ndm], numel(F), 1);
+        FP = full(sparse(rows, cols, [Fij, -Fij], N + N_Vir, ndm));
+        FP(N+1:end,:) = 0;
+        Overlapi = mean(F);
+    end
+    Overlapi_change(k) = Overlapi;
 
 % --- 【新增】 状态监控 ---
     max_force = max(sqrt(sum(FP.*FP,2))); % 预先计算最大力
@@ -369,7 +366,6 @@ while 1
     Ps=Ps(1:N,:);
 
 %----------------------------------------------------------------------
-    L_ite{k,1}=R0;
     k = k + 1;
     if k>Tk
        disp('达到最大迭代次数，循环终止。'); % 增加结束提示
@@ -415,15 +411,12 @@ centers = Ps(:, 1:2); % 获取最终的晶粒中心
 [V, C] = voronoin(centers); % V是顶点坐标, C是顶点索引
 
 % --- 关键：过滤掉无限单元格 ---
-valid_cell_indices = [];
-for i = 1:length(C)
-    if all(C{i} ~= 1) % 检查是否包含无限顶点(索引为1)
-        valid_cell_indices = [valid_cell_indices; i];
-    end
-end
-C_finite = C(valid_cell_indices); % 只保留有限的单元
-Ps_finite = Ps(valid_cell_indices, :); % 只保留有限单元对应的粒子信息
-N_finite = length(C_finite);
+C_finite = C(1:N);
+assert(all(cellfun(@(cell_ids) ~ismember(1, cell_ids), C_finite)), ...
+    'BatteryWorkflow:OpenCell', ...
+    'Every grain must have a bounded Voronoi cell.');
+Ps_finite = Ps(1:N, :);
+N_finite = N;
 
 % --- (可选但推荐) 为每个晶粒单独存储顶点 ---
 polygons = cell(N_finite, 1);
@@ -664,7 +657,7 @@ set(gca, 'Position', [0 0 1 1], 'Units', 'normalized');
 save_path = fullfile(temp_fig_folder, '05_Voronoi_Theta_Colored.png');
 
 % 3. 先导出高清图 (使用 gcf)
-exportgraphics(gcf, save_path, 'Resolution', 300);  % <-- 【已修复】把 f 改成了 gcf
+exportgraphics(gcf, save_path, 'Resolution', 300, 'BackgroundColor', 'white');
 
 % 4. 再读取并缩放到 512x512
 try

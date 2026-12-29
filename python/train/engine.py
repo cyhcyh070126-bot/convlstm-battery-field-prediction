@@ -181,7 +181,7 @@ def run(args):
                 if not torch.isfinite(loss):
                     raise FloatingPointError("Training loss became nonfinite.")
                 loss.backward()
-                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=5.0)
+                torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=5.0, error_if_nonfinite=True)
                 optimizer.step()
                 train_total += loss.item() * inputs.shape[0]
                 train_count += inputs.shape[0]

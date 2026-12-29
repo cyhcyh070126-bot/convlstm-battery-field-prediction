@@ -32,7 +32,7 @@ end
 % Draw_particle_Cricle(Ps_Virc,size(Ps_Virc,1),1,R0,ndm);
 if ndm==2
     phi=R0;
-    theta=2*pi*(0:(2*kn))/(2*kn);
+    theta=2*pi*(0:(2*kn-1))/(2*kn);
     Ps_Virc(:,1)=phi.*sin(theta);
     Ps_Virc(:,2)=phi.*cos(theta);
     Ps_Virc(:,3)=1;
