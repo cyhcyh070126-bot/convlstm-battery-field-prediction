@@ -1,4 +1,6 @@
-<h1 align="center">ConvLSTM Prediction of Battery Material Fields</h1>
+<a id="convlstm-prediction-of-battery-material-fields"></a>
+
+<h1 align="center">ConvLSTM Modeling of Chemo-Mechanical Fields in Battery Materials</h1>
 
 <div align="center">
 
@@ -11,15 +13,32 @@
 
 **Yanghao Chen · Tongji University**
 
-[5C results](#5c-prediction-results) · [Workflows](#prediction-workflows) · [Model](#model-architecture) · [Simulation](#dataset-and-simulation-workflow) · [Run it](#quick-start) · [Guides](#documentation)
+[Question](#research-question) · [5C results](#5c-prediction-results) · [Workflows](#prediction-workflows) · [Model](#model-architecture) · [Simulation](#dataset-and-simulation-workflow) · [Run it](#quick-start) · [Guides](#documentation)
 
 </div>
 
-**How accurately can we predict the next 1,000 seconds from five images?** Separate ConvLSTMs predict lithium concentration and von Mises stress from five frames, grain orientation and C-rate. On the 5C concentration example, mean RGB SSIM over ten predictions was **0.9685**.
+## Research question
+
+**How accurately can we forecast lithium concentration and von Mises stress inside a polycrystalline battery particle from five frames of each field?**
+
+As lithium leaves an NMC particle, crystal orientation affects both lithium transport and the deformation of each grain. Neighboring grains constrain one another, creating local stress concentrations. We use MATLAB and COMSOL to simulate this process and export 25 images per field at 100 s intervals.
+
+We train two conditional ConvLSTMs, one per field. Each predicts the next RGB image from five consecutive images of its own field, a grain-orientation map $G$ and a C-rate map $R$.
+
+```math
+\begin{aligned}
+\widehat C_{k+1} &= F_{\theta_c}(C_{k-4},\ldots,C_k,G,R),\\
+\widehat S_{k+1} &= F_{\theta_s}(S_{k-4},\ldots,S_k,G,R).
+\end{aligned}
+```
+
+Here $C_k$ and $S_k$ are images of lithium concentration and von Mises stress, respectively. We feed each prediction back into the five-frame window and compare successive predictions with COMSOL to measure how errors accumulate.
 
 <a id="5-pretrained-weights-and-5c-prediction-results"></a>
 
 ## 5C prediction results
+
+For the 5C **concentration** example, the model predicts the next 1,000 s in ten steps with a mean RGB SSIM of **0.9685**.
 
 ![5C concentration: simulation reference and autoregressive prediction](assets/results/5c/rollout.gif)
 
@@ -58,7 +77,7 @@ The table reports mean squared error over the whole image. The map shows where t
 <a id="lithium-concentration"></a>
 <a id="von-mises-stress"></a>
 
-| Lithium concentration · next frame | von Mises stress · feedback |
+| Concentration field workflow | Stress field workflow |
 | :---: | :---: |
 | [![Five concentration frames with grain orientation and C-rate maps passing through the ConvLSTM network](assets/gifs/convlstm-concentration-workflow.avif)][concentration-player] | [![Stress prediction with scheduled sampling during training and a sliding window during autoregressive inference](assets/gifs/convlstm-stress-workflow.avif)][stress-player] |
 | [Play][concentration-player] · [GIF · 1440 × 810 · 72 MB](https://cyhcyh070126-bot.github.io/images/research/convlstm_concentration_comsol_workflow.gif) | [Play][stress-player] · [GIF · 1440 × 810 · 92 MB](https://cyhcyh070126-bot.github.io/images/research/convlstm_stress_workflow_web.gif) |
