@@ -75,7 +75,7 @@ The scores compare normalized RGB images, including the background. The [pretrai
 <details>
 <summary><strong>Concentration images and absolute error</strong></summary>
 
-![5C concentration prediction and absolute RGB error](assets/results/5c/comparison.png)
+[![5C concentration prediction and absolute RGB error](assets/results/5c/comparison.png)](docs/previews/concentration-error.md)
 
 [Open PDF](assets/results/5c/comparison.pdf) · Columns follow the times in the table. The bottom row averages the absolute error over the three color channels at each pixel.
 
@@ -267,7 +267,7 @@ MATLAB generates the grain geometry. COMSOL solves lithium transport and mechani
 
 | Grain orientation | C-rate (5C) |
 | :---: | :---: |
-| ![5C case grain orientation](assets/figures/orientation-input.png) | ![5C conditioning image](assets/figures/c-rate-5c.png) |
+| [![5C case grain orientation](assets/figures/orientation-input.png)](docs/previews/grain-orientation.md) | [![5C conditioning image](assets/figures/c-rate-5c.png)](docs/previews/c-rate.md) |
 | Each polygon has a fixed orientation color. | The uniform 5C map has RGB values `(153, 0, 0)`. |
 
 <details>
@@ -275,8 +275,8 @@ MATLAB generates the grain geometry. COMSOL solves lithium transport and mechani
 
 | Case 93203 | 0 s | 1,000 s | 2,400 s |
 | :--- | :---: | :---: | :---: |
-| Concentration | ![Concentration at 0 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/1_Concentration/concentration_t00000.png) | ![Concentration at 1000 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/1_Concentration/concentration_t01000.png) | ![Concentration at 2400 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/1_Concentration/concentration_t02400.png) |
-| von Mises stress | ![von Mises stress at 0 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/2_Stress/stress_mises_t00000.png) | ![von Mises stress at 1000 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/2_Stress/stress_mises_t01000.png) | ![von Mises stress at 2400 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/2_Stress/stress_mises_t02400.png) |
+| Concentration | [![Concentration at 0 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/1_Concentration/concentration_t00000.png)](docs/previews/concentration-0s.md) | [![Concentration at 1000 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/1_Concentration/concentration_t01000.png)](docs/previews/concentration-1000s.md) | [![Concentration at 2400 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/1_Concentration/concentration_t02400.png)](docs/previews/concentration-2400s.md) |
+| von Mises stress | [![von Mises stress at 0 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/2_Stress/stress_mises_t00000.png)](docs/previews/stress-0s.md) | [![von Mises stress at 1000 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/2_Stress/stress_mises_t01000.png)](docs/previews/stress-1000s.md) | [![von Mises stress at 2400 s](examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203/2_Stress/stress_mises_t02400.png)](docs/previews/stress-2400s.md) |
 
 These six [simulation frames](examples/data/) show how each field evolves. The two static maps supply six additional channels. The [bundled images](docs/data-format.md#image-representation) retain different outer margins for the orientation and field plots.
 
@@ -320,11 +320,11 @@ The [52 learning images](examples/data/) are 512 × 512 RGB. The [four construct
 
 | Sampled radii | Initial packing |
 | :---: | :---: |
-| ![Sampled radii against the lognormal density](assets/sample-5c/01_Radius_Distribution.png) | ![Seed discs before relaxation in the circular packing region](assets/sample-5c/02_Initial_Placement.png) |
+| [![Sampled radii against the lognormal density](assets/sample-5c/01_Radius_Distribution.png)](docs/previews/radii.md) | [![Seed discs before relaxation in the circular packing region](assets/sample-5c/02_Initial_Placement.png)](docs/previews/initial-packing.md) |
 
 | Final packing | Voronoi grains |
 | :---: | :---: |
-| ![Final particle packing for the 5C example](assets/sample-5c/03_Final_Placement.png) | ![Voronoi microstructure colored by seed-particle radius for the 5C example](assets/sample-5c/04_Voronoi_Uncolored.png) |
+| [![Final particle packing for the 5C example](assets/sample-5c/03_Final_Placement.png)](docs/previews/final-packing.md) | [![Voronoi microstructure colored by seed-particle radius for the 5C example](assets/sample-5c/04_Voronoi_Uncolored.png)](docs/previews/voronoi.md) |
 
 The [packing algorithm](matlab/geometry/main_D21origin.m) relaxes overlapping particles. Their centers seed the [Voronoi cells](docs/simulation-sample.md#1-microstructure-construction). The lower-right panel encodes **seed radius** in µm. The [orientation input](#static-conditioning-and-evolving-fields) encodes the crystal angle.
 
@@ -334,7 +334,7 @@ The [packing algorithm](matlab/geometry/main_D21origin.m) relaxes overlapping pa
 
 ### Model architecture
 
-![ConvLSTM architecture illustration used on the research homepage](assets/figures/battery_convlstm_pipeline.png)
+[![ConvLSTM architecture illustration used on the research homepage](assets/figures/battery_convlstm_pipeline.png)](docs/previews/convlstm-architecture.md)
 
 The [encoder](python/models/predictor.py) concatenates the field image $I_k$ and the two static maps. Each RGB image contributes three channels, giving nine channels per time step.
 
@@ -354,7 +354,7 @@ Z_k=[I_k,G,R],\qquad
 
 | ConvLSTM cell | Scheduled sampling |
 | :---: | :---: |
-| ![ConvLSTM cell structure used on the research homepage](assets/figures/battery_convlstm_cell_clean.png) | ![Scheduled sampling illustration used on the research homepage](assets/figures/battery_scheduled_sampling.png) |
+| [![ConvLSTM cell structure used on the research homepage](assets/figures/battery_convlstm_cell_clean.png)](docs/previews/convlstm-cell.md) | [![Scheduled sampling illustration used on the research homepage](assets/figures/battery_scheduled_sampling.png)](docs/previews/scheduled-sampling.md) |
 
 <a id="gates-memory-and-rgb-decoding"></a>
 
