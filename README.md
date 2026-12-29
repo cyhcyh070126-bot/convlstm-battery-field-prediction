@@ -13,36 +13,52 @@
 
 **Yanghao Chen · Tongji University**
 
-[Question](#research-question) · [5C results](#5c-prediction-results) · [Workflows](#prediction-workflows) · [Model](#model-architecture) · [Simulation](#dataset-and-simulation-workflow) · [Run it](#quick-start) · [Guides](#documentation)
+[Problem](#research-problem) · [Workflows](#workflows) · [Results](#results) · [Quick start](#quick-start) · [Methods](#methods) · [Documentation](#documentation)
 
 </div>
 
-## Research question
+<a id="research-question"></a>
 
-**How accurately can we forecast lithium concentration and von Mises stress inside a polycrystalline battery particle from five frames of each field?**
+## Research problem
 
-As lithium leaves an NMC particle, crystal orientation affects both lithium transport and the deformation of each grain. Neighboring grains constrain one another, creating local stress concentrations. We use MATLAB and COMSOL to simulate this process and export 25 images per field at 100 s intervals.
+As lithium leaves a polycrystalline NMC particle, neighboring grains deform differently and constrain one another. We study how accurately two conditional ConvLSTMs can predict the evolving **lithium concentration** and **von Mises stress** fields inside the particle.
 
-We train two conditional ConvLSTMs, one per field. Each predicts the next RGB image from five consecutive images of its own field, a grain-orientation map $G$ and a C-rate map $R$.
+MATLAB and COMSOL generate 25 images per field at 100 s intervals. Each network predicts the next image from five images of its own field, a grain-orientation map $G$ and a C-rate map $R$.
 
 ```math
 \begin{aligned}
-\widehat C_{k+1} &= F_{\theta_c}(C_{k-4},\ldots,C_k,G,R),\\
-\widehat S_{k+1} &= F_{\theta_s}(S_{k-4},\ldots,S_k,G,R).
+\widehat I^{c}_{k+1} &= F_{\theta_c}(I^{c}_{k-4},\ldots,I^{c}_k,G,R),\\
+\widehat I^{\sigma}_{k+1} &= F_{\theta_\sigma}(I^{\sigma}_{k-4},\ldots,I^{\sigma}_k,G,R).
 \end{aligned}
 ```
 
-Here $C_k$ and $S_k$ are images of lithium concentration and von Mises stress, respectively. We feed each prediction back into the five-frame window and compare successive predictions with COMSOL to measure how errors accumulate.
+Here $I^c$ and $I^{\sigma}$ denote the concentration and stress images. Both models drop the oldest frame and append their prediction before the next step.
+
+<a id="prediction-workflows"></a>
+<a id="lithium-concentration"></a>
+<a id="von-mises-stress"></a>
+
+## Workflows
+
+| Concentration field workflow | Stress field workflow |
+| :---: | :---: |
+| [![Five concentration frames with grain orientation and C-rate maps passing through the ConvLSTM network](assets/gifs/convlstm-concentration-workflow.avif)][concentration-player] | [![Stress prediction with scheduled sampling during training and a sliding window during autoregressive inference](assets/gifs/convlstm-stress-workflow.avif)][stress-player] |
+| [Play][concentration-player] · [GIF · 1440 × 810 · 72 MB](https://cyhcyh070126-bot.github.io/images/research/convlstm_concentration_comsol_workflow.gif) | [Play][stress-player] · [GIF · 1440 × 810 · 92 MB](https://cyhcyh070126-bot.github.io/images/research/convlstm_stress_workflow_web.gif) |
+
+Both animations use the same five-frame prediction procedure. The [5C evaluation](#5c-prediction-results) uses the concentration model.
 
 <a id="5-pretrained-weights-and-5c-prediction-results"></a>
+<a id="5c-prediction-results"></a>
 
-## 5C prediction results
+## Results
 
-For the 5C **concentration** example, the model predicts the next 1,000 s in ten steps with a mean RGB SSIM of **0.9685**.
+**Lithium concentration at 5C.** The model uses five COMSOL images at 0–400 s to predict ten frames at 500–1,400 s for [case 93203](docs/simulation-sample.md).
 
 ![5C concentration: simulation reference and autoregressive prediction](assets/results/5c/rollout.gif)
 
-**Left** · COMSOL reference &ensp; **Right** · ConvLSTM prediction for [case 93203](docs/simulation-sample.md). The first window spans 0–400 s. Each prediction enters the next window.
+**Left** · COMSOL reference &emsp; **Right** · ConvLSTM prediction
+
+Mean image similarity (SSIM) was **0.9685**. It fell from **0.9991** on the first prediction to **0.9258** on the tenth.
 
 | Prediction time | RGB MSE | RGB SSIM |
 | :--- | ---: | ---: |
@@ -52,12 +68,12 @@ For the 5C **concentration** example, the model predicts the next 1,000 s in ten
 | 1,400 s | 0.00807636 | 0.925763 |
 | **10-frame mean** | **0.00271848** | **0.968459** |
 
-SSIM fell at every step. The scores measure normalized **RGB images**, including the background. The [pretrained model](checkpoints/mse-ssim-pretrained.pth) covers concentration only. Its [training split](docs/checkpoint-provenance.json) is unknown, so this example cannot establish accuracy on unseen particles.
+The scores compare normalized RGB images, including the background. The [pretrained model](checkpoints/mse-ssim-pretrained.pth) covers concentration only. Its [training split](docs/checkpoint-provenance.json) is unknown, so this example cannot establish accuracy on unseen particles.
 
 [Run a CPU preview](#run-a-cpu-preview) · [Full evaluation](#reproduce-the-5c-evaluation) · [Per-frame CSV](assets/results/5c/metrics.csv) · [Settings](assets/results/5c/evaluation.json)
 
 <details>
-<summary><strong>Compare the reference, prediction and error at four times</strong></summary>
+<summary><strong>Concentration images and absolute error</strong></summary>
 
 [![5C concentration prediction and absolute RGB error](assets/results/5c/comparison.png)](assets/results/5c/comparison.pdf)
 
@@ -68,37 +84,194 @@ e_k(x,y)=\frac{1}{3}\sum_{c=1}^3
 \left|\widehat I_k(x,y,c)-I_k(x,y,c)\right|.
 ```
 
-The table reports mean squared error over the whole image. The map shows where the absolute differences occur.
+The table averages squared errors over each full image.
 
 </details>
 
-## Prediction workflows
+<a id="6-run-the-example"></a>
 
-<a id="lithium-concentration"></a>
-<a id="von-mises-stress"></a>
+## Quick start
 
-| Concentration field workflow | Stress field workflow |
-| :---: | :---: |
-| [![Five concentration frames with grain orientation and C-rate maps passing through the ConvLSTM network](assets/gifs/convlstm-concentration-workflow.avif)][concentration-player] | [![Stress prediction with scheduled sampling during training and a sliding window during autoregressive inference](assets/gifs/convlstm-stress-workflow.avif)][stress-player] |
-| [Play][concentration-player] · [GIF · 1440 × 810 · 72 MB](https://cyhcyh070126-bot.github.io/images/research/convlstm_concentration_comsol_workflow.gif) | [Play][stress-player] · [GIF · 1440 × 810 · 92 MB](https://cyhcyh070126-bot.github.io/images/research/convlstm_stress_workflow_web.gif) |
+The repository includes the 5C sample and concentration weights. The Python example runs on a CPU without MATLAB or COMSOL.
 
-Select either animation to pause or change speed. These examples illustrate the two workflows with 5C simulations. The [rollout above](#5c-prediction-results) uses the released checkpoint.
+```bash
+git clone https://github.com/cyhcyh070126-bot/convlstm-battery-field-prediction.git
+cd convlstm-battery-field-prediction
+python -m venv .venv
+```
 
-### Static conditioning and evolving fields
+Use Python 3.12. Activate the environment with `.\.venv\Scripts\Activate.ps1` on Windows or `source .venv/bin/activate` on Linux and macOS.
 
-| Concentration evolution | Von Mises stress evolution |
+<details>
+<summary><strong>Install PyTorch 2.10.0 and dependencies</strong></summary>
+
+For Windows or Linux on CPU, run the following commands. For CUDA or macOS, use the [PyTorch selector](https://pytorch.org/get-started/locally/) for the first command.
+
+```bash
+python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements.txt
+python -m pip check
+```
+
+</details>
+
+<a id="run-a-cpu-preview"></a>
+
+### CPU example
+
+Predict three 64 × 64 concentration frames from the bundled 5C case.
+
+```bash
+python -m python.evaluation.predict --case-dir "examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203" --checkpoint checkpoints/mse-ssim-pretrained.pth --output-dir outputs/5c-preview --field concentration --image-size 64 --predict-length 3 --device cpu
+```
+
+Open `outputs/5c-preview/rollout.gif`. Each run requires a new or empty output directory.
+
+<a id="reproduce-the-5c-evaluation"></a>
+
+<details>
+<summary><strong>Full 5C evaluation at 512 × 512</strong></summary>
+
+```bash
+python -m python.evaluation.predict --case-dir "examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203" --checkpoint checkpoints/mse-ssim-pretrained.pth --output-dir outputs/5c-prediction --field concentration --predict-length 10
+```
+
+The evaluator selects CUDA when available and CPU otherwise. It writes individual predictions, a PNG and PDF comparison, a GIF, `metrics.csv` and `evaluation.json`. The [full-resolution results](#5c-prediction-results) were computed on a GPU. See [setup and troubleshooting](docs/getting-started.md).
+
+</details>
+
+<details>
+<summary><strong>Python example for reading the scores</strong></summary>
+
+After either run, point `path` at the corresponding CSV file.
+
+```python
+import csv
+from pathlib import Path
+
+path = Path("outputs/5c-preview/metrics.csv")
+with path.open(newline="") as f:
+    rows = list(csv.DictReader(f))
+for row in (rows[0], rows[-1]):
+    print(row["prediction_step"], row["mse_rgb"], row["ssim_rgb"])
+```
+
+The preview uses a smaller grid and a shorter horizon. Only the full evaluation uses the settings in the results table.
+
+</details>
+
+<a id="7-train-or-generate-new-data"></a>
+
+<a id="train-and-generate-data"></a>
+
+<a id="train-on-the-dataset"></a>
+
+### Training and data generation
+
+<a id="check-the-training-pipeline"></a>
+
+<details>
+<summary><strong>Training and validation on CPU</strong></summary>
+
+```bash
+python -m python.train.single_frame --data-dir examples/data --output-dir outputs/smoke --field concentration --epochs 1 --batch-size 1 --val-batch-size 1 --image-size 32 --patch-size 32 --max-batches 1 --device cpu
+```
+
+This writes `best_model.pt`, `config.json`, `split.json` and `history.csv`. The [two-stage walkthrough](docs/getting-started.md#check-both-training-stages) also reloads the checkpoint.
+
+</details>
+
+<a id="train-on-a-case-collection"></a>
+
+<details>
+<summary><strong>Two-stage training for either field</strong></summary>
+
+Follow the [data layout](docs/data-format.md) and run both stages in order.
+
+```bash
+python -m python.train.single_frame --data-dir data/export_images --output-dir outputs/concentration-initial --field concentration
+python -m python.train.sequence --data-dir data/export_images --checkpoint outputs/concentration-initial/best_model.pt --output-dir outputs/concentration-sequence --field concentration
+```
+
+For stress, replace `--field concentration` with `--field stress` in both commands and use matching, separate checkpoint and output paths. Fine-tuning inherits the case split and starts a fresh optimizer and sampling schedule.
+
+For limited memory, start with `--batch-size 1 --val-batch-size 1 --num-workers 0`.
+
+</details>
+
+### Generate new MATLAB–COMSOL cases
+
+With an active [LiveLink for MATLAB session](docs/matlab-workflow.md), run a 5C case with seed 42.
+
+```matlab
+addpath('matlab');
+run_dir = run_workflow(fullfile(pwd, 'outputs', 'matlab'), '', 5, 42);
+```
+
+<a id="choose-particle-count-and-radius-distribution"></a>
+
+<details>
+<summary><strong>MATLAB example with 80 seeds and lognormal radii</strong></summary>
+
+| Input | Default | Case 93203 |
+| :--- | ---: | ---: |
+| Seeds `N` | 60 | 60 |
+| Distribution `command` | 3 (Normal) | 2 (Lognormal) |
+| Mean `mu` (µm) | 2.00 | 2.00 |
+| SD `sigma` (µm) | 0.35 | 0.10 |
+
+Choose an integer `N` ≥ 3 and positive `mu` and `sigma`. Use `command = 1` for Weibull radii.
+
+```matlab
+addpath('matlab');
+geometry_options = struct();
+geometry_options.N = 80;        % Change to 40, 60, 80, ...
+geometry_options.command = 2;   % 1: Weibull; 2: Lognormal; 3: Normal
+geometry_options.mu = 2.00;     % Radius mean parameter, micrometres
+geometry_options.sigma = 0.15;  % Radius standard deviation, micrometres
+
+c_rate = 5;                     % Loading condition: 5C
+random_seed = 42;               % Use [] for randomly seeded geometry
+run_dir = run_workflow(fullfile(pwd, 'outputs', 'matlab'), ...
+    '', c_rate, random_seed, geometry_options);
+```
+
+The lognormal branch converts the radius moments into log-space parameters. The Weibull branch fits shape and scale. The [geometry routine](matlab/geometry/main_D21origin.m) computes the initial radius from the seed radii and packing fraction, then expands it as needed.
+
+This creates a new realization. The seed for case 93203 is unavailable. See [original settings](docs/matlab-workflow.md#original-settings).
+
+</details>
+
+## Methods
+
+<a id="1-dataset-and-the-5c-example"></a>
+<a id="dataset-and-simulation-workflow"></a>
+
+### Simulation dataset
+
+MATLAB generates the grain geometry. COMSOL solves lithium transport and mechanical deformation in the resulting grains. The archive contains **261 cases** across six C-rates. The [two bundled cases](examples/data/) cover 1C and 5C.
+
+| C-rate | 0.5C | 1C | 2C | 3C | 4C | 5C |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Archived cases | 40 | 43 | 43 | 43 | 43 | 49 |
+
+<a id="static-conditioning-and-evolving-fields"></a>
+
+### Field sequences and inputs
+
+| Lithium concentration | von Mises stress |
 | :---: | :---: |
 | [![Simulated lithium concentration over time](assets/gifs/dataset-concentration.gif)][field-player] | [![Simulated von Mises stress over time](assets/gifs/dataset-stress.gif)][stress-field-player] |
 
 [Concentration][field-player] and [stress][stress-field-player] use different color scales. See the [time-stamped 5C frames](docs/simulation-sample.md#3-field-sequences) for a synchronized comparison.
 
-| Grain-orientation input | C-rate input: 5C |
+| Grain orientation | C-rate (5C) |
 | :---: | :---: |
 | ![5C case grain orientation](assets/figures/orientation-input.png) | ![5C conditioning image](assets/figures/c-rate-5c.png) |
 | Each polygon has a fixed orientation color. | The uniform 5C map has RGB values `(153, 0, 0)`. |
 
 <details>
-<summary><strong>Compare the same particle at 0, 1,000 and 2,400 seconds</strong></summary>
+<summary><strong>Field snapshots at 0, 1,000 and 2,400 s</strong></summary>
 
 | Case 93203 | 0 s | 1,000 s | 2,400 s |
 | :--- | :---: | :---: | :---: |
@@ -111,129 +284,10 @@ These six [simulation frames](examples/data/) show how each field evolves. The t
 
 </details>
 
-<a id="2-model-and-convlstm-cell"></a>
-
-## Model architecture
-
-![ConvLSTM architecture illustration used on the research homepage](assets/figures/battery_convlstm_pipeline.png)
-
-The [encoder](python/models/predictor.py) stacks a field image $I_k$, an orientation map $G$ and a rate map $R$ along the channel axis. The window advances by 100 s after each prediction.
-
-```math
-Z_k=[I_k,G,R],\qquad
-\widehat I_{k+1}=F_\theta(Z_{k-4},\ldots,Z_k).
-```
-
-| Component | Implemented configuration |
-| --- | --- |
-| Input | `(batch, 5, 9, height, width)` |
-| Conv3d | 9 → 32 channels, kernel `(3, 5, 5)`, padding `(1, 2, 2)` |
-| ConvLSTM | Three layers, 32 hidden channels each, 5 × 5 recurrent kernels |
-| Output projection | 1 × 1 Conv2d, 32 → 3 channels |
-| Output activation | Sigmoid |
-| Trainable parameters | 636,515 |
-
-| Memory within a five-frame window | Feedback between windows |
-| :---: | :---: |
-| ![ConvLSTM cell structure used on the research homepage](assets/figures/battery_convlstm_cell_clean.png) | ![Scheduled sampling illustration used on the research homepage](assets/figures/battery_scheduled_sampling.png) |
-
-### Gates, memory and RGB decoding
-
-At time $t$, the [cell](python/models/convlstm.py) combines input features $X_t$ and hidden state $H_{t-1}$ in one convolution. Each of the four blocks contains 32 channels.
-
-```math
-(A_i,A_f,A_o,A_g)=\mathrm{Conv}_{5\times5}([X_t,H_{t-1}]).
-```
-
-The forget gate retains memory, the input gate writes new content and the output gate controls the hidden state. The symbol $\odot$ denotes elementwise multiplication.
-
-```math
-\begin{aligned}
-C_t&=\mathrm{sigmoid}(A_f)\odot C_{t-1}
-+\mathrm{sigmoid}(A_i)\odot\tanh(A_g),\\
-H_t&=\mathrm{sigmoid}(A_o)\odot\tanh(C_t).
-\end{aligned}
-```
-
-The decoder reads the fifth hidden state from the third layer. Each new window starts with zero recurrent states.
-
-```math
-\widehat I_{k+1}=\mathrm{sigmoid}\left(
-\mathrm{Conv}_{1\times1}\left(H_5^{(3)}\right)\right).
-```
-
-<a id="3-training-strategy"></a>
-
-## Training strategy
-
-The first stage predicts one frame. The second trains on ten consecutive predictions. During fine-tuning, scheduled sampling gradually replaces reference images with model predictions.
-
-| Setting | Initial training | Sequence fine-tuning |
-| :--- | :---: | :---: |
-| History → target frames | 5 → 1 | 5 → 10 |
-| Training patch | 128 × 128 | 128 × 128 |
-| Validation region | 128 × 128 patches | 512 × 512 images |
-| Batch size | 64 | 16 |
-| Epochs | 100 | 50 |
-| Adam learning rate | `1e-3` | `1e-5` |
-
-<a id="4-mse--ssim-objective"></a>
-
-### MSE + SSIM objective
-
-The [frame loss](python/train/losses.py) uses $P=3BHW$ normalized RGB values per batch and an SSIM data range of 1.
-
-```math
-\ell_k=\frac{1}{P}\sum_{p=1}^{P}
-\left(\widehat I_{k,p}-I_{k,p}\right)^2
-+0.05\left[1-\mathrm{SSIM}(\widehat I_k,I_k)\right].
-```
-
-The [training loop](python/train/engine.py) averages $K$ frame losses. At update $s$, the probability of feeding back a reference frame is $\epsilon_s$ during sequence training.
-
-```math
-\mathcal L=\frac{1}{K}\sum_{k=1}^{K}\ell_k,
-\qquad \epsilon_s=\max(0,1-10^{-5}s).
-```
-
-<details>
-<summary><strong>Scheduled sampling and a worked five-frame window</strong></summary>
-
-The illustration shows the feedback decision. This image model feeds back either a reference RGB frame or its prediction. Gradients pass through predicted feedback. Validation always uses predictions.
-
-| Window | Inputs | Next target |
-| :--- | :--- | ---: |
-| First | 0, 100, 200, 300, 400 s | 500 s |
-| Second | 100, 200, 300, 400 s + 500 s feedback | 600 s |
-| Tenth | 900, 1,000, 1,100, 1,200, 1,300 s feedback | 1,400 s |
-
-<a id="from-simulated-cases-to-network-samples"></a>
-
-| Training stage | History → target frames | Windows per 25-frame case | Training patches per case |
-| :--- | :---: | ---: | ---: |
-| Initial next-frame training | 5 → 1 | 20 | 320 |
-| Sequence fine-tuning | 5 → 10 | 11 | 176 |
-
-A 512 × 512 image gives sixteen 128 × 128 patches. The code [splits whole cases](python/train/engine.py) before forming [overlapping windows](docs/simulation-sample.md#4-from-one-case-to-training-examples). Both stages transform the field and static maps together and clip the gradient norm at 5.
-
-These are the current training defaults. The released checkpoint stores weights only, so its epoch and fine-tuning history are unknown.
-
-</details>
-
-<a id="1-dataset-and-the-5c-example"></a>
-
-## Dataset and simulation workflow
-
-MATLAB packs seed particles into a disk and constructs their Voronoi cells. COMSOL solves for transport and stress in the resulting grains. The archive contains **261 cases**. The [two bundled cases](examples/data/) cover 1C and 5C.
-
-| C-rate | 0.5C | 1C | 2C | 3C | 4C | 5C |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Archived cases | 40 | 43 | 43 | 43 | 43 | 49 |
-
 <a id="what-one-simulation-case-contains"></a>
 
 <details>
-<summary><strong>Case 93203 · 56 images, geometry and files</strong></summary>
+<summary><strong>Simulation files for case 93203</strong></summary>
 
 The [5C sample](docs/simulation-sample.md) uses 60 seeds and a lognormal radius distribution. Each field has 25 frames at 100 s intervals.
 
@@ -259,19 +313,137 @@ The [52 learning images](examples/data/) are 512 × 512 RGB. The [four construct
 
 </details>
 
-### From particles to grains
+<a id="from-particles-to-grains"></a>
 
-| Sampled radii, case 93203 | Initial placement |
+<details>
+<summary><strong>Particle packing and Voronoi grains</strong></summary>
+
+| Sampled radii | Initial packing |
 | :---: | :---: |
 | [![Sampled radii against the lognormal density](assets/sample-5c/01_Radius_Distribution.png)](assets/sample-5c/01_Radius_Distribution.png) | [![Seed discs before relaxation in the circular packing region](assets/sample-5c/02_Initial_Placement.png)](assets/sample-5c/02_Initial_Placement.png) |
 
-| Final particle packing, case 93203 | Voronoi grains colored by seed-particle radius |
+| Final packing | Voronoi grains |
 | :---: | :---: |
 | ![Final particle packing for the 5C example](assets/sample-5c/03_Final_Placement.png) | ![Voronoi microstructure colored by seed-particle radius for the 5C example](assets/sample-5c/04_Voronoi_Uncolored.png) |
 
 The [packing algorithm](matlab/geometry/main_D21origin.m) relaxes overlapping particles. Their centers seed the [Voronoi cells](docs/simulation-sample.md#1-microstructure-construction). The lower-right panel encodes **seed radius** in µm. The [orientation input](#static-conditioning-and-evolving-fields) encodes the crystal angle.
 
-### Lithium transport in each grain
+</details>
+
+<a id="2-model-and-convlstm-cell"></a>
+
+### Model architecture
+
+![ConvLSTM architecture illustration used on the research homepage](assets/figures/battery_convlstm_pipeline.png)
+
+The [encoder](python/models/predictor.py) concatenates the field image $I_k$ and the two static maps. Each RGB image contributes three channels, giving nine channels per time step.
+
+```math
+Z_k=[I_k,G,R],\qquad
+\widehat I_{k+1}=F_\theta(Z_{k-4},\ldots,Z_k).
+```
+
+| Component | Implemented configuration |
+| --- | --- |
+| Input | `(batch, 5, 9, height, width)` |
+| Conv3d | 9 → 32 channels, kernel `(3, 5, 5)`, padding `(1, 2, 2)` |
+| ConvLSTM | Three layers, 32 hidden channels each, 5 × 5 recurrent kernels |
+| Output projection | 1 × 1 Conv2d, 32 → 3 channels |
+| Output activation | Sigmoid |
+| Trainable parameters | 636,515 |
+
+| ConvLSTM cell | Scheduled sampling |
+| :---: | :---: |
+| ![ConvLSTM cell structure used on the research homepage](assets/figures/battery_convlstm_cell_clean.png) | ![Scheduled sampling illustration used on the research homepage](assets/figures/battery_scheduled_sampling.png) |
+
+<a id="gates-memory-and-rgb-decoding"></a>
+
+#### ConvLSTM cell
+
+At time $t$, the [cell](python/models/convlstm.py) combines input features $X_t$ and hidden state $H_{t-1}$ in one convolution. Each of the four blocks contains 32 channels.
+
+```math
+(A_i,A_f,A_o,A_g)=\mathrm{Conv}_{5\times5}([X_t,H_{t-1}]).
+```
+
+The forget gate retains memory. The input gate writes new content, and the output gate controls the hidden state. The symbol $\odot$ denotes elementwise multiplication.
+
+```math
+\begin{aligned}
+C_t&=\mathrm{sigmoid}(A_f)\odot C_{t-1}
++\mathrm{sigmoid}(A_i)\odot\tanh(A_g),\\
+H_t&=\mathrm{sigmoid}(A_o)\odot\tanh(C_t).
+\end{aligned}
+```
+
+The decoder reads the fifth hidden state from the third layer. Each new window starts with zero recurrent states.
+
+```math
+\widehat I_{k+1}=\mathrm{sigmoid}\left(
+\mathrm{Conv}_{1\times1}\left(H_5^{(3)}\right)\right).
+```
+
+<a id="3-training-strategy"></a>
+
+### Training strategy
+
+We first train for one-step prediction, then fine-tune over ten steps. Scheduled sampling gradually replaces reference frames with predictions.
+
+| Setting | Initial training | Sequence fine-tuning |
+| :--- | :---: | :---: |
+| History → target frames | 5 → 1 | 5 → 10 |
+| Training patch | 128 × 128 | 128 × 128 |
+| Validation region | 128 × 128 patches | 512 × 512 images |
+| Batch size | 64 | 16 |
+| Epochs | 100 | 50 |
+| Adam learning rate | `1e-3` | `1e-5` |
+
+<a id="4-mse--ssim-objective"></a>
+
+#### MSE + SSIM objective
+
+The [frame loss](python/train/losses.py) uses $P=3BHW$ normalized RGB values per batch and an SSIM data range of 1.
+
+```math
+\ell_k=\frac{1}{P}\sum_{p=1}^{P}
+\left(\widehat I_{k,p}-I_{k,p}\right)^2
++0.05\left[1-\mathrm{SSIM}(\widehat I_k,I_k)\right].
+```
+
+The [training loop](python/train/engine.py) averages $K$ frame losses. During fine-tuning, $\epsilon_s$ is the probability of using a reference image at update *s*.
+
+```math
+\mathcal L=\frac{1}{K}\sum_{k=1}^{K}\ell_k,
+\qquad \epsilon_s=\max(0,1-10^{-5}s).
+```
+
+<details>
+<summary><strong>Five-frame example and training samples</strong></summary>
+
+Gradients pass through predicted frames during training. Validation always feeds back predictions.
+
+| Window | Inputs | Next target |
+| :--- | :--- | ---: |
+| First | 0, 100, 200, 300, 400 s | 500 s |
+| Second | 100, 200, 300, 400 s + 500 s feedback | 600 s |
+| Tenth | 900, 1,000, 1,100, 1,200, 1,300 s feedback | 1,400 s |
+
+<a id="from-simulated-cases-to-network-samples"></a>
+
+| Training stage | History → target frames | Windows per 25-frame case | Training patches per case |
+| :--- | :---: | ---: | ---: |
+| Initial next-frame training | 5 → 1 | 20 | 320 |
+| Sequence fine-tuning | 5 → 10 | 11 | 176 |
+
+A 512 × 512 image gives sixteen 128 × 128 patches. The code [splits whole cases](python/train/engine.py) before forming [overlapping windows](docs/simulation-sample.md#4-from-one-case-to-training-examples). Both stages transform the field and static maps together and clip the gradient norm at 5.
+
+These are the current training defaults. The released checkpoint stores weights only, so its epoch and fine-tuning history are unknown.
+
+</details>
+
+<a id="lithium-transport-in-each-grain"></a>
+
+### Lithium transport
 
 The principal diffusivities differ by a factor of ten. The rotation $Q_g$ maps the material axes of grain $g$ into the image plane.
 
@@ -304,9 +476,11 @@ The [loading rule](matlab/simulation/build_full_comsol_model.m#L73-L76) uses a s
 
 For new high-rate runs, inspect the minimum concentration stored by the [simulation driver](matlab/simulation/run_single_simulation.m) before interpreting late frames.
 
-### How concentration changes generate stress
+<a id="how-concentration-changes-generate-stress"></a>
 
-As lithium leaves, a grain tends to contract along one axis and expand along the other. Adjacent grains share displacements at their boundaries. Their different preferred strains produce stress.
+### Diffusion-induced stress
+
+Lithium extraction causes each grain to contract along one crystal axis and expand along the other. Displacement continuity at grain boundaries produces stress.
 
 ```math
 \boldsymbol\varepsilon=\frac{\nabla\mathbf u+(\nabla\mathbf u)^{\mathsf T}}{2},
@@ -337,6 +511,9 @@ The [swelling coupling](https://doc.comsol.com/5.3a/doc/com.comsol.help.sme/Stru
 =\boldsymbol\Omega_g(c-c_{\mathrm{ref}}).
 ```
 
+<details>
+<summary><strong>Material properties and units</strong></summary>
+
 | Material input | Value |
 | :--- | ---: |
 | Concentration limit *c*<sub>max</sub> | 50,060 mol/m³ |
@@ -349,6 +526,8 @@ The [swelling coupling](https://doc.comsol.com/5.3a/doc/com.comsol.help.sme/Stru
 | Coupling *C*<sub>12</sub> = *C*<sub>21</sub> | 75 GPa |
 | Shear input `C44` | 76 GPa |
 | Density *ρ* | 4.87 g/cm³ |
+
+</details>
 
 <a id="from-physical-fields-to-rgb-frames"></a>
 
@@ -364,156 +543,6 @@ The deviatoric stress $\mathbf s$ determines the von Mises stress. The [exporter
 | :--- | :--- | ---: |
 | Concentration | `c` | 45,000 mol/m³ |
 | von Mises stress | `solid.mises` | 500 MPa |
-
-<a id="6-run-the-example"></a>
-
-## Quick start
-
-Use **Python 3.12**. Both the sample data and the concentration weights are included. The preview runs on a CPU without MATLAB or COMSOL.
-
-```bash
-git clone https://github.com/cyhcyh070126-bot/convlstm-battery-field-prediction.git
-cd convlstm-battery-field-prediction
-python -m venv .venv
-```
-
-Activate the environment with `.\.venv\Scripts\Activate.ps1` in PowerShell or `source .venv/bin/activate` on Linux/macOS. On Windows, you can also replace `python` with `.\.venv\Scripts\python.exe`.
-
-<details>
-<summary><strong>Install PyTorch 2.10.0 and dependencies</strong></summary>
-
-For Windows or Linux on CPU, run the following commands. For CUDA or macOS, use the [PyTorch selector](https://pytorch.org/get-started/locally/) for the first command.
-
-```bash
-python -m pip install torch==2.10.0 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r requirements.txt
-python -m pip check
-```
-
-</details>
-
-### Run a CPU preview
-
-Predict three 64 × 64 concentration frames from the bundled 5C case.
-
-```bash
-python -m python.evaluation.predict --case-dir "examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203" --checkpoint checkpoints/mse-ssim-pretrained.pth --output-dir outputs/5c-preview --field concentration --image-size 64 --predict-length 3 --device cpu
-```
-
-Open `outputs/5c-preview/rollout.gif`. Each run requires a new or empty output directory.
-
-<a id="reproduce-the-5c-evaluation"></a>
-
-<details>
-<summary><strong>Reproduce the 512 × 512 evaluation · ten predictions</strong></summary>
-
-```bash
-python -m python.evaluation.predict --case-dir "examples/data/N=60_Lognormal_mu=2.00_sigma=0.10_R0=17.288_C=5_ID=93203" --checkpoint checkpoints/mse-ssim-pretrained.pth --output-dir outputs/5c-prediction --field concentration --predict-length 10
-```
-
-The evaluator selects CUDA when available and CPU otherwise. It writes individual predictions, a PNG and PDF comparison, a GIF, `metrics.csv` and `evaluation.json`. The [full-resolution results](#5c-prediction-results) were computed on a GPU. See [setup and troubleshooting](docs/getting-started.md).
-
-</details>
-
-<details>
-<summary><strong>Python example · read the first and last scores</strong></summary>
-
-After either run, point `path` at the corresponding CSV file.
-
-```python
-import csv
-from pathlib import Path
-
-path = Path("outputs/5c-preview/metrics.csv")
-with path.open(newline="") as f:
-    rows = list(csv.DictReader(f))
-for row in (rows[0], rows[-1]):
-    print(row["prediction_step"], row["mse_rgb"], row["ssim_rgb"])
-```
-
-The preview uses a smaller grid and a shorter horizon. Only the full evaluation uses the settings in the results table.
-
-</details>
-
-<a id="7-train-or-generate-new-data"></a>
-
-<a id="train-and-generate-data"></a>
-
-## Train on the dataset
-
-<a id="check-the-training-pipeline"></a>
-
-<details>
-<summary><strong>Check one training and validation batch on CPU</strong></summary>
-
-```bash
-python -m python.train.single_frame --data-dir examples/data --output-dir outputs/smoke --field concentration --epochs 1 --batch-size 1 --val-batch-size 1 --image-size 32 --patch-size 32 --max-batches 1 --device cpu
-```
-
-This writes `best_model.pt`, `config.json`, `split.json` and `history.csv`. The [two-stage walkthrough](docs/getting-started.md#check-both-training-stages) also reloads the checkpoint.
-
-</details>
-
-<a id="train-on-a-case-collection"></a>
-
-<details>
-<summary><strong>Train a concentration or stress model on a case collection</strong></summary>
-
-Follow the [data layout](docs/data-format.md) and run both stages in order.
-
-```bash
-python -m python.train.single_frame --data-dir data/export_images --output-dir outputs/concentration-initial --field concentration
-python -m python.train.sequence --data-dir data/export_images --checkpoint outputs/concentration-initial/best_model.pt --output-dir outputs/concentration-sequence --field concentration
-```
-
-For stress, replace `--field concentration` with `--field stress` in both commands and use matching, separate checkpoint and output paths. Fine-tuning inherits the case split and starts a fresh optimizer and sampling schedule.
-
-For limited memory, start with `--batch-size 1 --val-batch-size 1 --num-workers 0`.
-
-</details>
-
-### Generate new MATLAB–COMSOL cases
-
-With an active [LiveLink for MATLAB session](docs/matlab-workflow.md), run a 5C case with seed 42.
-
-```matlab
-addpath('matlab');
-run_dir = run_workflow(fullfile(pwd, 'outputs', 'matlab'), '', 5, 42);
-```
-
-<a id="choose-particle-count-and-radius-distribution"></a>
-
-<details>
-<summary><strong>MATLAB example · change to 80 seeds with lognormal radii</strong></summary>
-
-| Input | Default | Case 93203 |
-| :--- | ---: | ---: |
-| Seeds `N` | 60 | 60 |
-| Distribution `command` | 3 (Normal) | 2 (Lognormal) |
-| Mean `mu` (µm) | 2.00 | 2.00 |
-| SD `sigma` (µm) | 0.35 | 0.10 |
-
-Choose an integer `N` ≥ 3 and positive `mu` and `sigma`. Use `command = 1` for Weibull radii.
-
-```matlab
-addpath('matlab');
-geometry_options = struct();
-geometry_options.N = 80;        % Change to 40, 60, 80, ...
-geometry_options.command = 2;   % 1: Weibull; 2: Lognormal; 3: Normal
-geometry_options.mu = 2.00;     % Radius mean parameter, micrometres
-geometry_options.sigma = 0.15;  % Radius standard deviation, micrometres
-
-c_rate = 5;                     % Loading condition: 5C
-random_seed = 42;               % Use [] for randomly seeded geometry
-run_dir = run_workflow(fullfile(pwd, 'outputs', 'matlab'), ...
-    '', c_rate, random_seed, geometry_options);
-```
-
-The lognormal branch converts the radius moments into log-space parameters. The Weibull branch fits shape and scale. The [geometry routine](matlab/geometry/main_D21origin.m) computes the initial radius from the seed radii and packing fraction, then expands it as needed.
-
-This creates a new realization. The seed for case 93203 is unavailable. See [original settings](docs/matlab-workflow.md#original-settings).
-
-</details>
 
 ## Documentation
 
