@@ -42,8 +42,8 @@ Here $I^c$ and $I^{\sigma}$ denote the concentration and stress images. Both mod
 
 | Concentration field workflow | Stress field workflow |
 | :---: | :---: |
-| ![Five concentration frames with grain orientation and C-rate maps passing through the ConvLSTM network](assets/gifs/convlstm-concentration-workflow.avif) | ![Stress prediction with scheduled sampling during training and a sliding window during autoregressive inference](assets/gifs/convlstm-stress-workflow.avif) |
-| [View raw](https://raw.githubusercontent.com/cyhcyh070126-bot/convlstm-battery-field-prediction/main/assets/gifs/convlstm-concentration-workflow.avif) · [GIF · 1440 × 810 · 72 MB](https://raw.githubusercontent.com/cyhcyh070126-bot/cyhcyh070126-bot.github.io/master/images/research/convlstm_concentration_comsol_workflow.gif) | [View raw](https://raw.githubusercontent.com/cyhcyh070126-bot/convlstm-battery-field-prediction/main/assets/gifs/convlstm-stress-workflow.avif) · [GIF · 1440 × 810 · 92 MB](https://raw.githubusercontent.com/cyhcyh070126-bot/cyhcyh070126-bot.github.io/master/images/research/convlstm_stress_workflow_web.gif) |
+| [![Five concentration frames with grain orientation and C-rate maps passing through the ConvLSTM network](assets/gifs/convlstm-concentration-workflow.avif)](docs/previews/concentration-workflow.md) | [![Stress prediction with scheduled sampling during training and a sliding window during autoregressive inference](assets/gifs/convlstm-stress-workflow.avif)](docs/previews/stress-workflow.md) |
+| [Preview](docs/previews/concentration-workflow.md) · [GIF · 1440 × 810 · 72 MB](https://raw.githubusercontent.com/cyhcyh070126-bot/cyhcyh070126-bot.github.io/master/images/research/convlstm_concentration_comsol_workflow.gif) | [Preview](docs/previews/stress-workflow.md) · [GIF · 1440 × 810 · 92 MB](https://raw.githubusercontent.com/cyhcyh070126-bot/cyhcyh070126-bot.github.io/master/images/research/convlstm_stress_workflow_web.gif) |
 
 Both animations use the same five-frame prediction procedure. The [5C evaluation](#5c-prediction-results) uses the concentration model.
 
@@ -54,7 +54,7 @@ Both animations use the same five-frame prediction procedure. The [5C evaluation
 
 **Lithium concentration at 5C.** The model uses five COMSOL images at 0–400 s to predict ten frames at 500–1,400 s for [case 93203](docs/simulation-sample.md).
 
-![5C concentration: simulation reference and autoregressive prediction](assets/results/5c/rollout.gif)
+[![5C concentration: simulation reference and autoregressive prediction](assets/results/5c/rollout.gif)](docs/previews/concentration-prediction.md)
 
 **Left** · COMSOL reference &emsp; **Right** · ConvLSTM prediction
 
@@ -261,9 +261,9 @@ MATLAB generates the grain geometry. COMSOL solves lithium transport and mechani
 
 | Lithium concentration | von Mises stress |
 | :---: | :---: |
-| ![Simulated lithium concentration over time](assets/gifs/dataset-concentration.gif) | ![Simulated von Mises stress over time](assets/gifs/dataset-stress.gif) |
+| [![Simulated lithium concentration over time](assets/gifs/dataset-concentration.gif)](docs/previews/concentration-field.md) | [![Simulated von Mises stress over time](assets/gifs/dataset-stress.gif)](docs/previews/stress-field.md) |
 
-[Concentration](assets/gifs/dataset-concentration.gif) and [stress](assets/gifs/dataset-stress.gif) use different color scales. See the [time-stamped 5C frames](docs/simulation-sample.md#3-field-sequences) for a synchronized comparison.
+[Concentration](docs/previews/concentration-field.md) and [stress](docs/previews/stress-field.md) use different color scales. See the [time-stamped 5C frames](docs/simulation-sample.md#3-field-sequences) for a synchronized comparison.
 
 | Grain orientation | C-rate (5C) |
 | :---: | :---: |
