@@ -327,16 +327,16 @@ The [swelling coupling](https://doc.comsol.com/5.3a/doc/com.comsol.help.sme/Stru
 
 | Material input | Value |
 | :--- | ---: |
-| Concentration limit $c_{\max}$ | 50,060 mol/m³ |
-| Diffusivity $D_{11}$ | $7\times10^{-15}$ m²/s |
-| Diffusivity $D_{33}$ | $7\times10^{-16}$ m²/s |
-| Swelling $\Omega_{11}$ | $7.3098\times10^{-7}$ m³/mol |
-| Swelling $\Omega_{33}$ | $-1.1049\times10^{-6}$ m³/mol |
-| Molar mass $M_m$ | 0.09728 kg/mol |
-| Stiffness $C_{11},C_{22}$ | 259, 194 GPa |
-| Coupling $C_{12}=C_{21}$ | 75 GPa |
+| Concentration limit *c*<sub>max</sub> | 50,060 mol/m³ |
+| Diffusivity *D*<sub>11</sub> | 7 × 10<sup>−15</sup> m²/s |
+| Diffusivity *D*<sub>33</sub> | 7 × 10<sup>−16</sup> m²/s |
+| Swelling *Ω*<sub>11</sub> | 7.3098 × 10<sup>−7</sup> m³/mol |
+| Swelling *Ω*<sub>33</sub> | −1.1049 × 10<sup>−6</sup> m³/mol |
+| Molar mass *M*<sub>m</sub> | 0.09728 kg/mol |
+| Stiffness *C*<sub>11</sub>, *C*<sub>22</sub> | 259, 194 GPa |
+| Coupling *C*<sub>12</sub> = *C*<sub>21</sub> | 75 GPa |
 | Shear input `C44` | 76 GPa |
-| Density $\rho$ | 4.87 g/cm³ |
+| Density *ρ* | 4.87 g/cm³ |
 
 <a id="from-physical-fields-to-rgb-frames"></a>
 
