@@ -42,8 +42,8 @@ Here $I^c$ and $I^{\sigma}$ denote the concentration and stress images. Both mod
 
 | Concentration field workflow | Stress field workflow |
 | :---: | :---: |
-| [![Five concentration frames with grain orientation and C-rate maps passing through the ConvLSTM network](assets/gifs/convlstm-concentration-workflow.avif)][concentration-player] | [![Stress prediction with scheduled sampling during training and a sliding window during autoregressive inference](assets/gifs/convlstm-stress-workflow.avif)][stress-player] |
-| [Play][concentration-player] · [GIF · 1440 × 810 · 72 MB](https://cyhcyh070126-bot.github.io/images/research/convlstm_concentration_comsol_workflow.gif) | [Play][stress-player] · [GIF · 1440 × 810 · 92 MB](https://cyhcyh070126-bot.github.io/images/research/convlstm_stress_workflow_web.gif) |
+| ![Five concentration frames with grain orientation and C-rate maps passing through the ConvLSTM network](assets/gifs/convlstm-concentration-workflow.avif) | ![Stress prediction with scheduled sampling during training and a sliding window during autoregressive inference](assets/gifs/convlstm-stress-workflow.avif) |
+| [View raw](https://raw.githubusercontent.com/cyhcyh070126-bot/convlstm-battery-field-prediction/main/assets/gifs/convlstm-concentration-workflow.avif) · [GIF · 1440 × 810 · 72 MB](https://raw.githubusercontent.com/cyhcyh070126-bot/cyhcyh070126-bot.github.io/master/images/research/convlstm_concentration_comsol_workflow.gif) | [View raw](https://raw.githubusercontent.com/cyhcyh070126-bot/convlstm-battery-field-prediction/main/assets/gifs/convlstm-stress-workflow.avif) · [GIF · 1440 × 810 · 92 MB](https://raw.githubusercontent.com/cyhcyh070126-bot/cyhcyh070126-bot.github.io/master/images/research/convlstm_stress_workflow_web.gif) |
 
 Both animations use the same five-frame prediction procedure. The [5C evaluation](#5c-prediction-results) uses the concentration model.
 
@@ -75,7 +75,7 @@ The scores compare normalized RGB images, including the background. The [pretrai
 <details>
 <summary><strong>Concentration images and absolute error</strong></summary>
 
-[![5C concentration prediction and absolute RGB error](assets/results/5c/comparison.png)](assets/results/5c/comparison.pdf)
+![5C concentration prediction and absolute RGB error](assets/results/5c/comparison.png)
 
 [Open PDF](assets/results/5c/comparison.pdf) · Columns follow the times in the table. The bottom row averages the absolute error over the three color channels at each pixel.
 
@@ -261,9 +261,9 @@ MATLAB generates the grain geometry. COMSOL solves lithium transport and mechani
 
 | Lithium concentration | von Mises stress |
 | :---: | :---: |
-| [![Simulated lithium concentration over time](assets/gifs/dataset-concentration.gif)][field-player] | [![Simulated von Mises stress over time](assets/gifs/dataset-stress.gif)][stress-field-player] |
+| ![Simulated lithium concentration over time](assets/gifs/dataset-concentration.gif) | ![Simulated von Mises stress over time](assets/gifs/dataset-stress.gif) |
 
-[Concentration][field-player] and [stress][stress-field-player] use different color scales. See the [time-stamped 5C frames](docs/simulation-sample.md#3-field-sequences) for a synchronized comparison.
+[Concentration](assets/gifs/dataset-concentration.gif) and [stress](assets/gifs/dataset-stress.gif) use different color scales. See the [time-stamped 5C frames](docs/simulation-sample.md#3-field-sequences) for a synchronized comparison.
 
 | Grain orientation | C-rate (5C) |
 | :---: | :---: |
@@ -320,7 +320,7 @@ The [52 learning images](examples/data/) are 512 × 512 RGB. The [four construct
 
 | Sampled radii | Initial packing |
 | :---: | :---: |
-| [![Sampled radii against the lognormal density](assets/sample-5c/01_Radius_Distribution.png)](assets/sample-5c/01_Radius_Distribution.png) | [![Seed discs before relaxation in the circular packing region](assets/sample-5c/02_Initial_Placement.png)](assets/sample-5c/02_Initial_Placement.png) |
+| ![Sampled radii against the lognormal density](assets/sample-5c/01_Radius_Distribution.png) | ![Seed discs before relaxation in the circular packing region](assets/sample-5c/02_Initial_Placement.png) |
 
 | Final packing | Voronoi grains |
 | :---: | :---: |
@@ -584,8 +584,3 @@ python -m unittest discover -s tests -v
 <a id="references-and-attribution"></a>
 
 [ConvLSTM implementation](https://github.com/ndrplz/ConvLSTM_pytorch) · [MIT notice](third_party/ConvLSTM_pytorch-LICENSE) · [SSIM implementation](https://github.com/VainF/pytorch-msssim) · [Third-party notices](THIRD_PARTY_NOTICES.md)
-
-[concentration-player]: https://cyhcyh070126-bot.github.io/research-viewer/?project=convlstm-battery&file=%2Fimages%2Fresearch%2Fconvlstm_concentration_comsol_workflow.gif&from=cv
-[stress-player]: https://cyhcyh070126-bot.github.io/research-viewer/?project=convlstm-battery&file=%2Fimages%2Fresearch%2Fconvlstm_stress_workflow_web.gif&from=cv
-[field-player]: https://cyhcyh070126-bot.github.io/research-viewer/?project=convlstm-battery&file=%2Fimages%2Fresearch%2Fbattery_concentration.gif&from=cv
-[stress-field-player]: https://cyhcyh070126-bot.github.io/research-viewer/?project=convlstm-battery&file=%2Fimages%2Fresearch%2Fbattery_von_mises.gif&from=cv
