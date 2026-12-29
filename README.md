@@ -118,8 +118,7 @@ Z_k=[I_k,G,R],\qquad
 | :---: | :---: |
 | ![ConvLSTM cell structure used on the research homepage](assets/figures/battery_convlstm_cell_clean.png) | ![Scheduled sampling illustration used on the research homepage](assets/figures/battery_scheduled_sampling.png) |
 
-<details>
-<summary><strong>Inside a ConvLSTM cell · gates, memory and RGB decoding</strong></summary>
+### Gates, memory and RGB decoding
 
 At time $t$, the [cell](python/models/convlstm.py) combines input features $X_t$ and hidden state $H_{t-1}$ in one convolution. Each of the four blocks contains 32 channels.
 
@@ -143,8 +142,6 @@ The decoder reads the fifth hidden state from the third layer. Each new window s
 \widehat I_{k+1}=\mathrm{sigmoid}\left(
 \mathrm{Conv}_{1\times1}\left(H_5^{(3)}\right)\right).
 ```
-
-</details>
 
 <a id="3-training-strategy"></a>
 
@@ -269,8 +266,7 @@ The principal diffusivities differ by a factor of ten. The rotation $Q_g$ maps t
 Q_g^{\mathsf T}.
 ```
 
-<details>
-<summary><strong>Boundary flux and the 5C calculation</strong></summary>
+#### Boundary flux at 5C
 
 The [transport model](matlab/simulation/build_full_comsol_model.m) starts at uniform concentration. With outward normal $\mathbf n$, the [COMSOL inward flux](https://doc.comsol.com/6.3/doc/com.comsol.help.comsol/comsol_ref_chemicalspeciestransport.28.34.html) is `-J`, so lithium leaves the particle.
 
@@ -289,8 +285,6 @@ The [loading rule](matlab/simulation/build_full_comsol_model.m#L73-L76) uses a s
 
 For new high-rate runs, inspect the minimum concentration stored by the [simulation driver](matlab/simulation/run_single_simulation.m) before interpreting late frames.
 
-</details>
-
 ### How concentration changes generate stress
 
 As lithium leaves, a grain tends to contract along one axis and expand along the other. Adjacent grains share displacements at their boundaries. Their different preferred strains produce stress.
@@ -302,8 +296,7 @@ As lithium leaves, a grain tends to contract along one axis and expand along the
 \left(\boldsymbol\varepsilon-\boldsymbol\varepsilon_g^{\mathrm{sw}}\right).
 ```
 
-<details>
-<summary><strong>Swelling tensor, elastic constants and von Mises stress</strong></summary>
+#### Swelling and von Mises stress
 
 For grain angle $\beta_g$, take $a=\cos\beta_g$ and $b=\sin\beta_g$. The [material model](matlab/simulation/build_full_comsol_model.m) uses the following in-plane coefficients.
 
@@ -352,8 +345,6 @@ The deviatoric stress $\mathbf s$ determines the von Mises stress. The [exporter
 | :--- | :--- | ---: |
 | Concentration | `c` | 45,000 mol/m³ |
 | von Mises stress | `solid.mises` | 500 MPa |
-
-</details>
 
 <a id="6-run-the-example"></a>
 
